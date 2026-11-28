@@ -15,6 +15,39 @@ export class ReportItemsService {
         }
     }
 
+    // Get Report With Limit (For Landing Page)
+    async getReportWithLimit(){
+        const db = await this.databaseService.connection
+        const [Animal, Items, Person] = await Promise.all([
+            db("report_items")
+            .select("*")
+            .where("category", "Animal")
+            .orderBy('id', 'desc')
+            .limit(10),
+
+            db("report_items")
+            .select()
+            .where("category", "Items")
+            .orderBy('id', 'desc')
+            .limit(10),
+
+            db("report_items")
+            .select()
+            .where("category", "Human")
+            .orderBy('id', 'desc')
+            .limit(10)
+        ])
+
+        return {
+            message: "Success get report",
+            data: {
+                Animal: Animal,
+                Items: Items,
+                Person: Person
+            }
+        }
+    }
+
     // Create Report
     async createReport(
         file: Express.Multer.File, 
