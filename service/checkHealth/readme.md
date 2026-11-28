@@ -5,4 +5,4 @@
 
 ## Teknis
 - Pengecekan dilakukan setiap 1 Menit
-- Laporan Unhealthy akan dikirim ke EMail
+- Laporan Unhealthy akan dikirim ke Email

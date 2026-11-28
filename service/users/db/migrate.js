@@ -4,6 +4,7 @@ async function migrate(){
   try{
     console.log("Creating Database...")
     await pg.query(`CREATE DATABASE findit_user`)
+    await pg.query(`CREATE DATABASE findit_items`)
     console.log("Database Created")
 
     console.log("Creating Tables...")
