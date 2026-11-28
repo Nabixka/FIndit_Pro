@@ -1,0 +1,11 @@
+FROM node:22-alphine
+
+WORKDIR /usr/local/app
+
+COPY ./
+
+RUN npm i
+
+EXPOSE 3000
+
+CMD ["node", "./checkHealth.js"]
