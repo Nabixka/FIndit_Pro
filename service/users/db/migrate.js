@@ -1,7 +1,7 @@
 import { pg, pool } from "./config.js";
 
-async function migrate() {
-  try {
+async function migrate(){
+  try{
     console.log("Creating Database...")
     await pg.query(`CREATE DATABASE findit_user`)
     console.log("Database Created")
@@ -34,9 +34,11 @@ async function migrate() {
     `)
 
     console.log("Tables Created")
-  } catch (err) {
+  } 
+  catch(err){
     console.error("Migration Error:", err.message)
-  } finally {
+  } 
+  finally{
     process.exit(0)
   }
 }

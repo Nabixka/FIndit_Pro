@@ -3,16 +3,18 @@ import cors from 'cors'
 import jwt from 'jsonwebtoken'
 import helmet from 'helmet'
 import crypto from 'crypto'
-import bcrypt, { hash } from 'bcrypt'
+import bcrypt from 'bcrypt'
 import { v7 as uuidv7 } from 'uuid'
 import { pool } from './db/config.js'
 import cookieParser from 'cookie-parser'
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit'
 
 const app           = express()
 const port          = process.env.APP_PORT || 4000
 const accessSecret  = process.env.ACCESS_SECRET || 'access'
 const refreshSecret = process.env.REFRESH_SECRET || 'refresh'
 
+app.set("trust_proxy", 1)
 app.use(express.json())
 app.use(helmet())
 app.use(cookieParser())
@@ -20,6 +22,22 @@ app.use(cors({
     origin: process.env.FRONTEND_URL,
     credentials: true
 }))
+
+// Rate limit
+const authLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { message: "Too Many Request"}
+})
+const loginLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { message: "Too Many Request"}
+})
 
 // Function Token
 function createToken(data){
@@ -63,7 +81,7 @@ app.get('/health', async (req, res) => {
 })
 
 // Login
-app.post('/auth/login', async (req, res) => {
+app.post('/auth/login', loginLimit, async (req, res) => {
     try{
         const { identifier, password} = req.body
 
@@ -116,7 +134,7 @@ app.post('/auth/login', async (req, res) => {
 }) 
 
 // Register
-app.post('/auth/register', async (req, res) => {
+app.post('/auth/register', authLimit, async (req, res) => {
     const client = await pool.connect()
 
     try{
@@ -194,7 +212,7 @@ app.post('/auth/register', async (req, res) => {
 })
 
 // Refresh Token
-app.post('/auth/refresh-token', async (req, res) => {
+app.post('/auth/refresh-token', authLimit, async (req, res) => {
     const client = await pool.connect()
     try{
         const refreshToken = req.cookies?.refreshToken
