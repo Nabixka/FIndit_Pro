@@ -4,6 +4,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
 import authRouter from './routers/auth.router.js'
+import itemsRouter from './routers/items.router.js'
 
 const app   = express()
 const port  = process.env.APP_PORT || 4000
@@ -17,6 +18,7 @@ app.use(cors({
 }))
 
 app.use('/auth', authRouter)
+app.use('/items', itemsRouter)
 
 app.listen(port, () => {
     console.log(`Application run in port ${port}`)
