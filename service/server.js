@@ -1,0 +1,22 @@
+import express from 'express'
+import cors from 'cors'
+import helmet from 'helmet'
+import cookieParser from 'cookie-parser'
+import authRouter from './routers/auth.router.js'
+
+const app   = express()
+const port  = process.env.APP_PORT || 4000
+app.set("trust_proxy", 1)
+app.use(helmet())
+app.use(cookieParser())
+app.use(express.json())
+app.use(cors({
+    origin      : process.env.FRONTEND_URL,
+    credentials : true
+}))
+
+app.use('/auth', authRouter)
+
+app.listen(port, () => {
+    console.log(`Application run in port ${port}`)
+})

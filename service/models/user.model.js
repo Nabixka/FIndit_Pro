@@ -1,0 +1,13 @@
+import { pool } from "../db/config.js";
+
+const getUserModel = async (identifier) => {
+    const user = await pool.query(`
+        SELECT * FROM users WHERE username = $1 OR email = $1`
+        , [identifier])
+
+    return user.rows[0]
+}
+
+export {
+    getUserModel
+}
