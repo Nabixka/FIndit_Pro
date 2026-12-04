@@ -1,3 +1,4 @@
+import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
@@ -11,7 +12,7 @@ app.use(helmet())
 app.use(cookieParser())
 app.use(express.json())
 app.use(cors({
-    origin      : process.env.FRONTEND_URL,
+    origin      : process.env.FRONTEND_URL || 'http://localhost:5173',
     credentials : true
 }))
 
