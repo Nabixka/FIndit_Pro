@@ -1,8 +1,8 @@
-import { getitemsByCategoryModel, getItemsWithLimitModel } from "../models/items.model.js"
+import { getitemsByCategoryModel, getItemsWithLimitModel, getMyItemsReportModel } from "../models/items.model.js"
 
 // Get Item With Limit For Dashboard
 const getItemsWithLimitService = async () => {
-    // Call GetItemWithLimitModel
+    // Call getItemWithLimitModel
     const data = await getItemsWithLimitModel()
 
     return data
@@ -10,13 +10,22 @@ const getItemsWithLimitService = async () => {
 
 // Get Item By Category
 const getitemsByCategoryService = async (category) => {
-    // Call GetItemByCategoryModel
+    // Call getItemByCategoryModel
     const data = await getitemsByCategoryModel(category.trim().toLowerCase())
+
+    return data
+}
+
+// Get My Report
+const getMyItemsReportService = async (user_uuid) => {
+    // Call getMyItemReportModel
+    const data = await getMyItemsReportModel(user_uuid)
 
     return data
 }
 
 export {
     getItemsWithLimitService,
-    getitemsByCategoryService
+    getitemsByCategoryService,
+    getMyItemsReportService
 }

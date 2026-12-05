@@ -76,6 +76,9 @@ const getItemsWithLimitModel = async () => {
         await client.query("ROLLBACK")
         throw err
     }
+    finally{
+        client.release()
+    }
 }
 
 // Get Item By Category
@@ -105,7 +108,32 @@ const getitemsByCategoryModel = async (category) => {
     }
 }
 
+// Get My Report
+const getMyItemsReportModel = async (user_uuid) => {
+    try{
+        const getItem = await pool.query(`
+            SELECT
+                ri.uuid,
+                ri.report_title,
+                ri.report_description,
+                ri.items_image,
+                ri.location,
+                ri.status,
+                ri.reward,
+                ri.items_time,
+            FROM report_items ri
+            WHERE u.uuid = $1
+            `, [user_uuid])
+
+        return getItem.rows
+    }
+    catch(err){
+        throw err
+    }
+}
+
 export {
     getItemsWithLimitModel,
-    getitemsByCategoryModel
+    getitemsByCategoryModel,
+    getMyItemsReportModel
 }

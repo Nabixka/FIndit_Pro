@@ -1,9 +1,11 @@
 import { Router } from "express";
-import { getitemsByCategoryController, getItemsWithLimitController } from "../controller/items.controller.js";
+import { getitemsByCategoryController, getItemsWithLimitController, getMyItemReportController } from "../controller/items.controller.js";
+import { verifyTokenMiddleWare } from "../middlewares/token.middlewares.js";
 
 const router = Router()
 
 router.get('/', getItemsWithLimitController)
-router.get('/:category', getitemsByCategoryController)
+router.get('/user', verifyTokenMiddleWare, getMyItemReportController)
+router.get('/category/:category', getitemsByCategoryController)
 
 export default router

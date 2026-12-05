@@ -1,4 +1,4 @@
-import { getitemsByCategoryService, getItemsWithLimitService } from "../services/items.service.js"
+import { getitemsByCategoryService, getItemsWithLimitService, getMyItemsReportService } from "../services/items.service.js"
 
 // Get Item With Limit For Dashboard
 const getItemsWithLimitController = async (req, res) => {
@@ -51,7 +51,30 @@ const getitemsByCategoryController = async (req, res) => {
     }
 }
 
+// Get My Report
+const getMyItemReportController = async (req, res) => {
+    try{
+        const user_uuid = req.user.uuid
+
+        // Call getMyItemReportService
+        const result = await getMyItemsReportService(user_uuid)
+
+        return res.json({
+            message: "Success To Get Data",
+            data: result
+        })
+    }
+    catch(err){
+        return res.status(500).json({
+            message: "Internal Server Error",
+            error  : err.message,
+            stack  : err.stack
+        })
+    }
+}
+
 export {
     getItemsWithLimitController,
-    getitemsByCategoryController
+    getitemsByCategoryController,
+    getMyItemReportController
 }
