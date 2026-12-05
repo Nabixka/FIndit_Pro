@@ -84,7 +84,7 @@ const getItemsWithLimitModel = async () => {
 // Get Item By Category
 const getitemsByCategoryModel = async (category) => {
     try{
-        const getItem = await pool.query(`
+        const getReport = await pool.query(`
             SELECT 
                 ri.uuid,
                 ri.report_title,
@@ -101,7 +101,7 @@ const getitemsByCategoryModel = async (category) => {
             ORDER BY ri.created_at DESC
             ` , [category])
         
-        return getItem.rows
+        return getReport.rows
     }
     catch(err){
         throw err
@@ -111,7 +111,7 @@ const getitemsByCategoryModel = async (category) => {
 // Get My Report
 const getMyItemsReportModel = async (user_uuid) => {
     try{
-        const getItem = await pool.query(`
+        const getReport = await pool.query(`
             SELECT
                 ri.uuid,
                 ri.report_title,
@@ -125,7 +125,21 @@ const getMyItemsReportModel = async (user_uuid) => {
             WHERE u.uuid = $1
             `, [user_uuid])
 
-        return getItem.rows
+        return getReport.rows
+    }
+    catch(err){
+        throw err
+    }
+}
+
+// Create Report
+const createReportModel = async (item_uuid, report_title, report_description, items_) => {
+    try{
+        const payload = {
+
+        }
+        const createReport = await pool.query(`
+            INSERT INTO report_items (user_uuid,)`)
     }
     catch(err){
         throw err
