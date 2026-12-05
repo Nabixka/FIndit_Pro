@@ -21,7 +21,7 @@ app.use(cors({
 
 
 app.use('/auth', authRouter)
-app.use('/items', itemsRouter)
+app.use('/report-items', itemsRouter)
 
 app.listen(port, () => {
     console.log(`Application run in port ${port}`)

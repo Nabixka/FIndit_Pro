@@ -25,7 +25,7 @@ const allowedMimeTypes = new Set([
 
 // Validation Type File
 const filterFile = (req, file, cb) => {
-    if(allowedMimeTypes.hash(file.mimetype)){
+    if(allowedMimeTypes.has(file.mimetype)){
         cb(null, true)
     }
     else{
@@ -38,7 +38,7 @@ const filterFile = (req, file, cb) => {
 // Upload File
 const uploadRaw = multer({
     storage,
-    fileFilter,
+    filterFile,
     limits: {
         fileSize: 5 * 1024 * 1024
     }

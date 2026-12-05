@@ -1,4 +1,4 @@
-import { getitemsByCategoryService, getItemsWithLimitService, getMyItemsReportService } from "../services/items.service.js"
+import { createReportService, getitemsByCategoryService, getItemsWithLimitService, getMyItemsReportService } from "../services/items.service.js"
 
 // Get Item With Limit For Dashboard
 const getItemsWithLimitController = async (req, res) => {
@@ -73,8 +73,51 @@ const getMyItemReportController = async (req, res) => {
     }
 }
 
+// Create Report
+const createReportController = async (req, res) => {
+    try{
+        const user_uuid = req.user.uuid
+        const { 
+            report_title,
+            report_description,
+            location,
+            status,
+            category,
+            reward,
+            items_time
+        } = req.body
+        const items_image = req.file?.items_image ?? null
+
+        // Validation is Filled
+        if(!report_title || !report_description || !location ||!status ||!category || !reward || !items_time){
+            return res.status(400).json({
+                message: "Must be assigned"
+            })
+        }
+
+        console.log(image)
+
+        // Call createReportService
+        // const result = await createReportService()
+
+        // Return
+        return res.status(201).json({
+            message: "Success to create report",
+            data: ""
+        })
+    }
+    catch(err){
+        return res.status(500).json({
+            message: "Internal Server Error",
+            error  : err.message,
+            stack  : err.stack
+        })
+    }
+}
+
 export {
     getItemsWithLimitController,
     getitemsByCategoryController,
-    getMyItemReportController
+    getMyItemReportController,
+    createReportController
 }

@@ -149,5 +149,6 @@ const createReportModel = async (item_uuid, report_title, report_description, it
 export {
     getItemsWithLimitModel,
     getitemsByCategoryModel,
-    getMyItemsReportModel
+    getMyItemsReportModel,
+    createReportModel
 }

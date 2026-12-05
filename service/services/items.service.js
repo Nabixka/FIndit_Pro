@@ -1,4 +1,4 @@
-import { getitemsByCategoryModel, getItemsWithLimitModel, getMyItemsReportModel } from "../models/items.model.js"
+import { createReportModel, getitemsByCategoryModel, getItemsWithLimitModel, getMyItemsReportModel } from "../models/items.model.js"
 
 // Get Item With Limit For Dashboard
 const getItemsWithLimitService = async () => {
@@ -24,8 +24,15 @@ const getMyItemsReportService = async (user_uuid) => {
     return data
 }
 
+const createReportService = async () => {
+    const insert = await createReportModel()
+
+    return insert
+}
+
 export {
     getItemsWithLimitService,
     getitemsByCategoryService,
-    getMyItemsReportService
+    getMyItemsReportService,
+    createReportService
 }
