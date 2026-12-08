@@ -1,4 +1,4 @@
-import { createReportService, getitemsByCategoryService, getItemsWithLimitService, getMyItemsReportService } from "../services/items.service.js"
+import { createReportService, getitemsByCategoryService, getItemsWithLimitService, getMyItemsReportService, getOneReportService, updateReportService } from "../services/items.service.js"
 
 // Get Item With Limit For Dashboard
 const getItemsWithLimitController = async (req, res) => {
@@ -39,6 +39,33 @@ const getitemsByCategoryController = async (req, res) => {
         // Return 
         return res.json({
             message: "Success to get Data",
+            data: result
+        })
+    }
+    catch(err){
+        return res.status(500).json({
+            message: "Internal Server Error",
+            error  : err.message,
+            stack  : err.stack
+        })
+    }
+}
+
+const getOneReportController = async (req, res) => {
+    try{
+        const { uuid } = req.params
+
+        // Call getOneReportService
+        const result = await getOneReportService(uuid)
+        if(!result){
+            return res.status(404).json({
+                message: "Not Found The Report"
+            })
+        }
+
+        // return
+        return res.json({
+            message: "Success to get report",
             data: result
         })
     }
@@ -136,9 +163,67 @@ const createReportController = async (req, res) => {
     }
 }
 
+const updateReportController = async (req, res) => {
+    try{
+        const user_uuid = req.user.uuid
+        const {
+            uuid,
+            report_title,
+            report_description,
+            location,
+            status,
+            category,
+            reward,
+            items_time
+        } = req.body
+        const items_image = req.file?.filename
+
+        const payload = {
+            uuid               : uuid,
+            user_uuid          : user_uuid,
+            report_title       : report_title,
+            report_description : report_description,
+            location           : location,
+            status             : status,
+            category           : category,
+            reward             : reward,
+            items_time         : items_time,
+            items_image        : items_image
+        }
+
+        // Call updateReportService
+        const update = await updateReportService(payload)
+
+        return res.json({
+            message: "Success to update report",
+            data: update
+        })
+    }
+    catch(err){
+        if(err.message === "NOT_FOUND"){
+            return res.status(404).json({
+                message: "Report not found"
+            })
+        }
+        else if(err.message === "FORBIDDEN"){
+            return res.status(403).json({
+                message: "You're not authorize"
+            })
+        }
+
+        return res.status(500).json({
+            message: "Internal Server Error",
+            error  : err.message,
+            stack  : err.stack
+        }) 
+    }
+}
+
 export {
     getItemsWithLimitController,
     getitemsByCategoryController,
+    getOneReportController,
     getMyItemReportController,
-    createReportController
+    createReportController,
+    updateReportController
 }

@@ -1,4 +1,4 @@
-import { createReportModel, getitemsByCategoryModel, getItemsWithLimitModel, getMyItemsReportModel } from "../models/items.model.js"
+import { createReportModel, getitemsByCategoryModel, getItemsWithLimitModel, getMyItemsReportModel, getOneReportModel, updateReportModel } from "../models/items.model.js"
 import { v7 as uuidv7 } from 'uuid'
 import { parseItemsTime } from "../utils.js"
 
@@ -14,6 +14,14 @@ const getItemsWithLimitService = async () => {
 const getitemsByCategoryService = async (category) => {
     // Call getItemByCategoryModel
     const data = await getitemsByCategoryModel(category.trim().toLowerCase())
+
+    return data
+}
+
+// Get One Report
+const getOneReportService = async (uuid) => {
+    // Call getOneReportModel
+    const data = await getOneReportModel(uuid)
 
     return data
 }
@@ -49,9 +57,32 @@ const createReportService = async (data) => {
     return insert
 }
 
+const updateReportService = async (data) => {
+    // Data
+    const payload = {
+        uuid               : data.uuid,
+        user_uuid          : data.user_uuid,
+        report_title       : data.report_title,
+        report_description : data.report_description,
+        location           : data.location,
+        status             : data.status,
+        category           : data.category,
+        reward             : data.reward,
+        items_time         : data.items_time,
+        items_image        : data.items_image
+    }
+
+    // Call updateReportModel
+    const update = await updateReportModel(payload)
+
+    return update
+}
+
 export {
     getItemsWithLimitService,
     getitemsByCategoryService,
+    getOneReportService,
     getMyItemsReportService,
-    createReportService
+    createReportService,
+    updateReportService
 }
