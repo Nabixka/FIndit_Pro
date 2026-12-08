@@ -5,6 +5,7 @@ import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
 import authRouter from './routers/auth.router.js'
 import itemsRouter from './routers/items.router.js'
+import { checkHealth, cronJob } from './check-health.js'
 
 const app   = express()
 const port  = process.env.APP_PORT || 4000
@@ -19,10 +20,16 @@ app.use(cors({
     credentials : true
 }))
 
+// Check Health
+app.use('/check-health', checkHealth)
 
+// Auth
 app.use('/auth', authRouter)
+
+// Report/Item
 app.use('/report-items', itemsRouter)
 
 app.listen(port, () => {
-    console.log(`Application run in port ${port}`)
+    console.log(`Application run in port ${port}`),
+    cronJob()
 })

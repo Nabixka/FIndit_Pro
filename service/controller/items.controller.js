@@ -100,8 +100,8 @@ const createReportController = async (req, res) => {
             report_title        : report_title,
             report_description  : report_description,
             location            : location,
-            status              : status,
-            category            : category,
+            status              : status.trim().toLowerCase(),
+            category            : category.trim().toLowerCase(),
             reward              : reward,
             items_time          : items_time,
             items_image         : `/uploads/${items_image}`
