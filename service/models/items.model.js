@@ -2,11 +2,9 @@ import { pool } from '../db/config.js'
 
 // Get Item With Limit For Dashboard
 const getItemsWithLimitModel = async () => {
-    const client = await pool.connect()
     try{
-        await client.query("BEGIN")
-
-        const getReportAnimal = await client.query(`
+        // Query
+        const query = `
             SELECT 
                 ri.uuid,
                 ri.report_title,
@@ -20,64 +18,26 @@ const getItemsWithLimitModel = async () => {
                 u.username AS reporter_name
             FROM report_items ri
             JOIN users u ON ri.user_report = u.uuid
-            WHERE ri.category = 'animal'
+            WHERE ri.category = $1
             ORDER BY ri.created_at DESC
             LIMIT 10
-            `)
+        `
 
-        const getReportPerson = await client.query(`
-            SELECT 
-                ri.uuid,
-                ri.report_title,
-                ri.report_description,
-                ri.items_image,
-                ri.location,
-                ri.user_report,
-                ri.status,
-                ri.reward,
-                ri.items_time,
-                u.username AS reporter_name
-            FROM report_items ri
-            JOIN users u ON ri.user_report = u.uuid
-            WHERE ri.category = 'person'
-            ORDER BY ri.created_at DESC
-            LIMIT 10
-            `)
-
-        const getReportItems = await client.query(`
-            SELECT 
-                ri.uuid,
-                ri.report_title,
-                ri.report_description,
-                ri.items_image,
-                ri.location,
-                ri.user_report,
-                ri.status,
-                ri.reward,
-                ri.items_time,
-                u.username AS reporter_name
-            FROM report_items ri
-            JOIN users u ON ri.user_report = u.uuid
-            WHERE ri.category = 'other'
-            ORDER BY ri.created_at DESC
-            LIMIT 10
-            `)
-
-
-        await client.query("COMMIT")
+        // Get Data
+        const [animalRes, personRes, otherRes] = await Promise.all([
+            pool.query(query, ["animal"]),
+            pool.query(query, ["person"]),
+            pool.query(query, ["other"])
+        ])
 
         return {
-            animal : getReportAnimal.rows,
-            person : getReportPerson.rows,
-            items  : getReportItems.rows
+            animal : animalRes.rows,
+            person : personRes.rows,
+            items  : otherRes.rows
         }
     }
     catch(err){
-        await client.query("ROLLBACK")
         throw err
-    }
-    finally{
-        client.release()
     }
 }
 
@@ -99,7 +59,7 @@ const getitemsByCategoryModel = async (category) => {
             JOIN users u ON ri.user_report = u.uuid
             WHERE ri.category = $1
             ORDER BY ri.created_at DESC
-            ` , [category])
+            `, [category])
         
         return getReport.rows
     }
@@ -133,13 +93,54 @@ const getMyItemsReportModel = async (user_uuid) => {
 }
 
 // Create Report
-const createReportModel = async (item_uuid, report_title, report_description, items_) => {
+const createReportModel = async (data) => {
     try{
-        const payload = {
+        const {
+            uuid,
+            user_uuid,
+            report_title,
+            report_description,
+            location,
+            status,
+            category,
+            reward,
+            items_time,
+            items_image
+        } = data
 
-        }
-        const createReport = await pool.query(`
-            INSERT INTO report_items (user_uuid,)`)
+        const query = `
+            INSERT INTO report_items (
+                uuid, 
+                report_title, 
+                report_description, 
+                items_image, 
+                location, 
+                status, 
+                user_report, 
+                category, 
+                reward, 
+                items_time
+            ) 
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+            RETURNING *
+        `
+
+        const values = [
+            uuid,
+            report_title,
+            report_description,
+            items_image,
+            location,
+            status,
+            user_uuid,
+            category,
+            reward,
+            items_time
+        ]
+
+        const insert = await pool.query(query, values)
+        
+        return insert.rows[0]
     }
     catch(err){
         throw err

@@ -86,27 +86,48 @@ const createReportController = async (req, res) => {
             reward,
             items_time
         } = req.body
-        const items_image = req.file?.items_image ?? null
+        const items_image = req.file?.filename ?? null
 
         // Validation is Filled
-        if(!report_title || !report_description || !location ||!status ||!category || !reward || !items_time){
+        if(!report_title || !report_description || !location || !status ||!category || !reward || !items_time){
             return res.status(400).json({
                 message: "Must be assigned"
             })
         }
 
-        console.log(image)
+        const payload = {
+            user_uuid           : user_uuid,
+            report_title        : report_title,
+            report_description  : report_description,
+            location            : location,
+            status              : status,
+            category            : category,
+            reward              : reward,
+            items_time          : items_time,
+            items_image         : `/uploads/${items_image}`
+        }
 
         // Call createReportService
-        // const result = await createReportService()
+        const result = await createReportService(payload)
 
         // Return
         return res.status(201).json({
             message: "Success to create report",
-            data: ""
+            data: result
         })
     }
     catch(err){
+        if(err.message === "INVALID_ITEMS_TIME"){
+            return res.status(400).json({
+                message: "Wrong Time Format"
+            })
+        }
+        else if(err.code === "23514"){
+            return res.status(400).json({
+                message: "Wrong Status/category format"
+            })
+        }
+            
         return res.status(500).json({
             message: "Internal Server Error",
             error  : err.message,

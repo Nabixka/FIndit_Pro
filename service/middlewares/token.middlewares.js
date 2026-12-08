@@ -20,7 +20,7 @@ export const verifyTokenMiddleWare = async (req, res, next) => {
             })
         }
 
-        const token   = authheader.split[' '][1]
+        const token   = authheader.split(' ')[1]
         const decoded = jwt.verify(token, ACCESS_SECRET)
 
         req.user = decoded
@@ -44,7 +44,9 @@ export const verifyTokenMiddleWare = async (req, res, next) => {
 
         // Basic Error
         return res.status(500).json({
-            message: "Failed To Validate Token"
+            message: "Failed To Validate Token",
+            error: err.message,
+            stack: err.stack
         })
     }
 }
