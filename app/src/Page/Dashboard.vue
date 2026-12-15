@@ -5,10 +5,12 @@ import { useRouter } from 'vue-router'
 import api from '../services/api'
 import { formatDate } from '../utils'
 import LocationMap from '../components/LocationMap.vue'
+import { getApiErrorMessage } from '../utils/api-error'
 
 const listReport = ref([])
 const router = useRouter()
 const isLoading = ref(false)
+const errorMessage = ref('')
 const activeButton = ref('Semua')
 const selectedReport = ref(null)
 const baseUrl = import.meta.env.VITE_API_URL
@@ -31,12 +33,16 @@ const filteredReports = computed(() => {
 
 const getReport = async () => {
   isLoading.value = true
+  errorMessage.value = ''
   try {
     const res = await api('/report-items')
-    listReport.value = res.data?.data ?? []
+    if (!Array.isArray(res.data?.data)) {
+      throw new Error('Format data laporan dari server tidak valid.')
+    }
+    listReport.value = res.data.data
   } catch (err) {
     console.error('Gagal memuat laporan:', err)
-    listReport.value = []
+    errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
   } finally {
     isLoading.value = false
   }
@@ -156,6 +162,21 @@ onMounted(() => {
             </div>
           </div>
 
+          <div
+            v-else-if="errorMessage"
+            role="alert"
+            class="w-full max-w-md rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center"
+          >
+            <p class="font-semibold text-rose-700">{{ errorMessage }}</p>
+            <button
+              type="button"
+              @click="getReport"
+              class="mt-4 rounded-full bg-[#EDDA5E] px-6 py-2 text-sm font-bold text-slate-900 hover:bg-[#e3ce46]"
+            >
+              Coba lagi
+            </button>
+          </div>
+
           <!-- Empty State -->
           <div
             v-else-if="filteredReports.length === 0"
@@ -235,7 +256,7 @@ onMounted(() => {
       class="fixed inset-0 z-10001 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
     >
       <div
-        class="bg-white rounded-3xl max-h-[90vh] max-w-lg w-full overflow-y-auto shadow-2xl border border-slate-200"
+        class="bg-white overscroll-y-none rounded-3xl max-h-[90vh] max-w-lg w-full overflow-y-auto shadow-2xl border border-slate-200"
       >
         <div class="relative aspect-video w-full bg-slate-100">
           <img

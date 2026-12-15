@@ -249,11 +249,21 @@ const updateReportModel = async (data) => {
     }
 }
 
+const deleteReportModel = async (user_uuid, uuid) => {
+    const getReport = await getOneReportModel(uuid)
+    if(getReport.reporter_uuid !== user_uuid){
+        throw new Error("FORBIDDEN")
+    }
+
+    await pool.query(`DELETE FROM report_items WHERE uuid = $1`, [uuid])
+}
+
 export {
     getAllReportModel,
     getitemsByCategoryModel,
     getOneReportModel,
     getMyItemsReportModel,
     createReportModel,
-    updateReportModel
+    updateReportModel,
+    deleteReportModel
 }

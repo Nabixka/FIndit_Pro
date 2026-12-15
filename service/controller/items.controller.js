@@ -1,4 +1,4 @@
-import { createReportService, getAllReportService, getitemsByCategoryService, getMyItemsReportService, getOneReportService, updateReportService } from "../services/items.service.js"
+import { createReportService, deleteReportService, getAllReportService, getitemsByCategoryService, getMyItemsReportService, getOneReportService, updateReportService } from "../services/items.service.js"
 
 // Get All Item
 const getAllItemController = async (req, res) => {
@@ -237,11 +237,36 @@ const updateReportController = async (req, res) => {
     }
 }
 
+const deleteReportController = async (req, res) => {
+    try{
+        const user_uuid = req.user.uuid
+        const { uuid } = req.params
+
+        const result = await deleteReportService(user_uuid, uuid)
+
+        return res.sendStatus(204)
+    }
+    catch(err){
+        if(err.message === "FORBIDDEN"){
+            return res.status(403).json({
+                message: "You're not authorize"
+            })
+        }
+
+        return res.status(500).json({
+            message: "Internal Server Error",
+            error  : err.message,
+            stack  : err.stack
+        }) 
+    }
+}
+
 export {
     getAllItemController,
     getitemsByCategoryController,
     getOneReportController,
     getMyItemReportController,
     createReportController,
-    updateReportController
+    updateReportController,
+    deleteReportController
 }

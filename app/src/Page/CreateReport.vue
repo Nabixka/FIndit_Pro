@@ -4,6 +4,7 @@ import { onBeforeUnmount, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../services/api'
 import LocationMap from '../components/LocationMap.vue'
+import { getApiErrorMessage } from '../utils/api-error'
 
 const router = useRouter()
 
@@ -98,8 +99,10 @@ const handleSubmit = async () => {
     successMessage.value = 'Laporan berhasil dikirim!'
     router.push('/report-items')
   } catch (err) {
-    errorMessage.value =
-      err.response?.data?.message || 'Gagal mengirim laporan. Periksa kembali data Anda.'
+    errorMessage.value = getApiErrorMessage(
+      err,
+      'Gagal mengirim laporan. Periksa kembali data Anda.'
+    )
   } finally {
     isSubmitting.value = false
   }

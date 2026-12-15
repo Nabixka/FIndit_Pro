@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { clearAccessToken, setAccessToken } from './auth-state'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
 
@@ -74,7 +75,7 @@ api.interceptors.response.use(
           throw new Error('Token baru tidak ditemukan dari response refresh')
         }
 
-        localStorage.setItem('access_token', newAccessToken)
+        setAccessToken(newAccessToken)
         api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
 
@@ -82,7 +83,7 @@ api.interceptors.response.use(
         return api(originalRequest)
       } catch (refreshError) {
         processQueue(refreshError, null)
-        localStorage.removeItem('access_token')
+        clearAccessToken()
         return Promise.reject(refreshError)
       } finally {
         isRefreshing = false

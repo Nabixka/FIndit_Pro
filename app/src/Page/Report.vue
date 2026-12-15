@@ -5,6 +5,8 @@ import { useRouter } from 'vue-router'
 import { formatDate } from '../utils'
 import api from '../services/api'
 import LocationMap from '../components/LocationMap.vue'
+import { isAuthenticated } from '../services/auth-state'
+import { getApiErrorMessage } from '../utils/api-error'
 
 const router = useRouter()
 const baseUrl = import.meta.env.VITE_API_URL
@@ -15,18 +17,23 @@ const activeStatus = ref('All')
 const selectedReport = ref(null)
 const listReport = ref([])
 const isLoading = ref(false)
+const errorMessage = ref('')
 
 const categories = ['Semua', 'Animal', 'Person', 'Items']
 const statuses = ['All', 'Lost', 'Found']
 
 const getReport = async () => {
   isLoading.value = true
+  errorMessage.value = ''
   try {
     const res = await api('/report-items')
-    listReport.value = res.data?.data ?? []
+    if (!Array.isArray(res.data?.data)) {
+      throw new Error('Format data laporan dari server tidak valid.')
+    }
+    listReport.value = res.data.data
   } catch (err) {
     console.error('Gagal memuat laporan:', err)
-    listReport.value = []
+    errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
   } finally {
     isLoading.value = false
   }
@@ -97,11 +104,19 @@ onMounted(() => {
         </div>
 
         <button
+          v-if="isAuthenticated"
           @click="goToCreate"
           class="self-start md:self-auto px-7 py-3 rounded-full bg-[#EDDA5E] hover:bg-[#e3ce46] text-slate-900 font-bold text-sm transition shadow-md shadow-[#EDDA5E]/40 cursor-pointer shrink-0"
         >
           + Create Report
         </button>
+        <router-link
+          v-else
+          to="/auth"
+          class="self-start md:self-auto px-7 py-3 rounded-full bg-[#EDDA5E] hover:bg-[#e3ce46] text-slate-900 font-bold text-sm transition shadow-md shadow-[#EDDA5E]/40 shrink-0"
+        >
+          Login
+        </router-link>
       </div>
     </section>
 
@@ -167,9 +182,32 @@ onMounted(() => {
           </p>
         </div>
 
+        <div
+          v-if="isLoading"
+          role="status"
+          class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-500"
+        >
+          Memuat laporan...
+        </div>
+
+        <div
+          v-else-if="errorMessage"
+          role="alert"
+          class="rounded-2xl border border-rose-200 bg-rose-50 p-10 text-center"
+        >
+          <p class="font-semibold text-rose-700">{{ errorMessage }}</p>
+          <button
+            type="button"
+            @click="getReport"
+            class="mt-4 rounded-full bg-[#EDDA5E] px-6 py-2 text-sm font-bold text-slate-900 hover:bg-[#e3ce46]"
+          >
+            Coba lagi
+          </button>
+        </div>
+
         <!-- Empty State -->
         <div
-          v-if="filteredReports.length === 0"
+          v-else-if="filteredReports.length === 0"
           class="bg-white rounded-2xl p-12 text-center border border-[#60C1E5]/30 flex flex-col items-center gap-3 my-4"
         >
           <div
@@ -256,7 +294,7 @@ onMounted(() => {
       class="fixed inset-0 z-10001 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
     >
       <div
-        class="bg-white rounded-3xl max-h-[90vh] max-w-lg w-full overflow-y-auto shadow-2xl border border-slate-200 animate-fadeIn"
+        class="bg-white overscroll-y-none rounded-3xl max-h-[90vh] max-w-lg w-full overflow-y-auto shadow-2xl border border-slate-200 animate-fadeIn"
       >
         <div class="relative aspect-video w-full bg-slate-100">
           <img

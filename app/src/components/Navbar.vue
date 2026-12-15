@@ -1,14 +1,14 @@
 <script setup>
 import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
+import { isAuthenticated } from '../services/auth-state'
 
 const isMenuOpen = ref(false)
 
 const navItems = [
-  { name: 'Home', path: '/dashboard' },
+  { name: 'Home', path: '/' },
   { name: 'Lost & Found', path: '/report-items' },
   { name: 'About us', path: '/about' },
-  { name: 'My Report', path: '/my-report' },
 ]
 
 const toggleMenu = () => {
@@ -45,10 +45,27 @@ const closeMenu = () => {
         </router-link>
 
         <router-link
+          v-if="isAuthenticated"
+          to="/my-report"
+          active-class="text-[#EDDA5E]"
+          class="hover:text-[#EDDA5E] transition cursor-pointer"
+        >
+          My Report
+        </router-link>
+
+        <router-link
+          v-if="isAuthenticated"
           to="/report-items/create"
           class="px-5 py-2 rounded-full bg-[#EDDA5E] text-slate-900 font-bold text-sm hover:bg-[#e3ce46] transition shadow-xs"
         >
           + Report Item
+        </router-link>
+        <router-link
+          v-else
+          to="/auth"
+          class="px-5 py-2 rounded-full bg-[#EDDA5E] text-slate-900 font-bold text-sm hover:bg-[#e3ce46] transition shadow-xs"
+        >
+          Login
         </router-link>
       </nav>
 
@@ -88,11 +105,30 @@ const closeMenu = () => {
         </router-link>
 
         <router-link
+          v-if="isAuthenticated"
+          to="/my-report"
+          @click="closeMenu"
+          active-class="bg-white/15 text-[#EDDA5E]"
+          class="px-3 py-2.5 rounded-xl hover:bg-white/15 hover:text-[#EDDA5E] transition"
+        >
+          My Report
+        </router-link>
+
+        <router-link
+          v-if="isAuthenticated"
           to="/report-items/create"
           @click="closeMenu"
           class="mt-1 py-2.5 text-center rounded-full bg-[#EDDA5E] text-slate-900 font-bold text-sm hover:bg-[#e3ce46] transition shadow-xs"
         >
           + Report Item
+        </router-link>
+        <router-link
+          v-else
+          to="/auth"
+          @click="closeMenu"
+          class="mt-1 py-2.5 text-center rounded-full bg-[#EDDA5E] text-slate-900 font-bold text-sm hover:bg-[#e3ce46] transition shadow-xs"
+        >
+          Login
         </router-link>
       </nav>
     </Transition>

@@ -1,69 +1,53 @@
 <script setup>
 import { Icon } from '@iconify/vue'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { formatDate } from '../utils'
+import { isAuthenticated } from '../services/auth-state'
+import api from '../services/api'
+import LocationMap from '../components/LocationMap.vue'
+import { getApiErrorMessage } from '../utils/api-error'
 
 const router = useRouter()
 
 const activeStatus = ref('All')
 const selectedReport = ref(null)
+const baseUrl = import.meta.env.VITE_API_URL
+const isLoading = ref(false)
+const errorMessage = ref("")
+
+const listReport = ref([])
 
 const statuses = ['All', 'Lost', 'Found']
 
-// Dummy laporan milik user saat ini (siap diganti response API /report-items/me atau /my-reports)
-const myReports = ref([
-  {
-    id: 101,
-    report_title: 'Dompet Kulit Hitam Berisi Kartu Pelajar',
-    report_description:
-      'Terjatuh di sekitar area halte dekat sekolah pada jam pulang. Bagian dalam ada kartu identitas dan uang tunai.',
-    location: 'Makasar, Jakarta Timur',
-    status: 'lost',
-    category: 'Items',
-    reward: 'Rp50.000',
-    items_time: '2026-12-14T08:30:00.000Z',
-    items_image:
-      'https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 102,
-    report_title: 'Kucing Belang Tiga Ditemukan di Gang',
-    report_description:
-      'Ditemukan duduk tenang di depan pagar rumah warga. Memakai kalung kain merah muda tanpa nama.',
-    location: 'Halim Perdanakusuma, Jakarta Timur',
-    status: 'found',
-    category: 'Animal',
-    reward: null,
-    items_time: '2026-12-12T15:45:00.000Z',
-    items_image:
-      'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 103,
-    report_title: 'Tumbler Stainless Biru Tertinggal',
-    report_description:
-      'Tertinggal di meja ruang tunggu setelah kegiatan kelompok sore hari. Kondisi masih sangat bagus.',
-    location: 'Pinang Ranti, Jakarta Timur',
-    status: 'lost',
-    category: 'Items',
-    reward: 'Snack / Kopi',
-    items_time: '2026-12-10T11:20:00.000Z',
-    items_image:
-      'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=800&q=80',
-  },
-])
+const getReport = async () => {
+  isLoading.value = true
+  errorMessage.value = ''
+  try {
+    const res = await api('/report-items/user')
+    if (!Array.isArray(res.data?.data)) {
+      throw new Error('Format data laporan dari server tidak valid.')
+    }
+    listReport.value = res.data.data
+  } catch (err) {
+    console.error('Gagal memuat laporan:', err)
+    errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
+  } finally {
+    isLoading.value = false
+  }
+}
+
 
 const stats = computed(() => {
-  const total = myReports.value.length
-  const lost = myReports.value.filter((item) => item.status === 'lost').length
-  const found = myReports.value.filter((item) => item.status === 'found').length
+  const total = listReport.value.length
+  const lost = listReport.value.filter((item) => item.status === 'lost').length
+  const found = listReport.value.filter((item) => item.status === 'found').length
   return { total, lost, found }
 })
 
 const filteredReports = computed(() => {
-  if (activeStatus.value === 'All') return myReports.value
-  return myReports.value.filter(
+  if (activeStatus.value === 'All') return listReport.value
+  return listReport.value.filter(
     (item) => item.status.toLowerCase() === activeStatus.value.toLowerCase()
   )
 })
@@ -72,10 +56,17 @@ const toggleStatus = (report) => {
   report.status = report.status === 'lost' ? 'found' : 'lost'
 }
 
-const deleteReport = (id) => {
-  myReports.value = myReports.value.filter((item) => item.id !== id)
-  if (selectedReport.value?.id === id) {
-    selectedReport.value = null
+const deleteReport = async (uuid) => {
+  isLoading.value = true
+  errorMessage.value = ''
+  try {
+    const res = await api.delete(`/report-items/${uuid}`)
+    getReport()
+  } catch (err) {
+    console.error('Gagal memuat laporan:', err)
+    errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
+  } finally {
+    isLoading.value = false
   }
 }
 
@@ -90,6 +81,10 @@ const closeDetail = () => {
 const goToCreate = () => {
   router.push('/report-items/create')
 }
+
+onMounted(() => {
+    getReport()
+})
 </script>
 
 <template>
@@ -113,11 +108,19 @@ const goToCreate = () => {
         </div>
 
         <button
+          v-if="isAuthenticated"
           @click="goToCreate"
           class="self-start md:self-auto px-7 py-3 rounded-full bg-[#EDDA5E] hover:bg-[#e3ce46] text-slate-900 font-bold text-sm transition shadow-md shadow-[#EDDA5E]/40 cursor-pointer shrink-0"
         >
           + New Report
         </button>
+        <router-link
+          v-else
+          to="/auth"
+          class="self-start md:self-auto px-7 py-3 rounded-full bg-[#EDDA5E] hover:bg-[#e3ce46] text-slate-900 font-bold text-sm transition shadow-md shadow-[#EDDA5E]/40 shrink-0"
+        >
+          Login
+        </router-link>
       </div>
     </section>
 
@@ -194,11 +197,19 @@ const goToCreate = () => {
             You haven't created any report with this status yet, or you can create a new one now.
           </p>
           <button
+            v-if="isAuthenticated"
             @click="goToCreate"
             class="mt-2 px-7 py-2.5 rounded-full bg-[#EDDA5E] text-slate-900 font-bold text-xs hover:bg-[#e3ce46] transition cursor-pointer"
           >
             + Create Report
           </button>
+          <router-link
+            v-else
+            to="/auth"
+            class="mt-2 px-7 py-2.5 rounded-full bg-[#EDDA5E] text-slate-900 font-bold text-xs hover:bg-[#e3ce46] transition"
+          >
+            Login
+          </router-link>
         </div>
 
         <!-- Report Cards Grid -->
@@ -217,7 +228,7 @@ const goToCreate = () => {
               class="relative aspect-video w-full overflow-hidden rounded-xl bg-[#60C1E5]/10 cursor-pointer"
             >
               <img
-                :src="report.items_image || '/src/assets/vite.svg'"
+                :src="`${baseUrl}${report.items_image}`"
                 :alt="report.report_title"
                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
               />
@@ -281,7 +292,7 @@ const goToCreate = () => {
               </button>
               <button
                 type="button"
-                @click="deleteReport(report.id)"
+                @click="deleteReport(report.uuid)"
                 aria-label="Delete report"
                 class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer"
               >
@@ -299,10 +310,12 @@ const goToCreate = () => {
       @click.self="closeDetail"
       class="fixed inset-0 z-10001 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
     >
-      <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div
+        class="bg-white overscroll-y-none rounded-3xl max-h-[90vh] max-w-lg w-full overflow-y-auto shadow-2xl border border-slate-200 animate-fadeIn"
+      >
         <div class="relative aspect-video w-full bg-slate-100">
           <img
-            :src="selectedReport.items_image || '/src/assets/vite.svg'"
+            :src="`${baseUrl}${selectedReport.items_image}`"
             :alt="selectedReport.report_title"
             class="w-full h-full object-cover"
           />
@@ -319,11 +332,11 @@ const goToCreate = () => {
             </span>
             <span
               :class="
-                selectedReport.status === 'lost'
+                selectedReport.status === 'Lost'
                   ? 'bg-rose-500 text-white'
                   : 'bg-[#1E3A4C] text-[#EDDA5E]'
               "
-              class="px-3 py-1 rounded-full text-xs font-bold uppercase"
+              class="px-3 py-1 rounded-full text-xs font-bold"
             >
               {{ selectedReport.status }}
             </span>
@@ -349,16 +362,31 @@ const goToCreate = () => {
               <Icon icon="andrsrxn:clock-time" class="text-[#D4B82A] text-base shrink-0" />
               <span><strong>Time:</strong> {{ formatDate(selectedReport.items_time, 'datetime') }}</span>
             </div>
-            <div v-if="selectedReport.reward" class="flex items-center gap-2.5 text-slate-700">
-              <Icon icon="akar-icons:gift" class="text-[#D4B82A] text-base shrink-0" />
-              <span><strong>Reward:</strong> {{ selectedReport.reward }}</span>
-            </div>
           </div>
 
-          <div class="flex justify-end pt-1">
+          <section>
+            <h4 class="mb-2 text-sm font-bold text-[#1E3A4C]">Lokasi di peta</h4>
+            <LocationMap
+              v-if="selectedReport.latitude != null && selectedReport.longitude != null"
+              :latitude="selectedReport.latitude"
+              :longitude="selectedReport.longitude"
+              show-distance
+            />
+            <p v-else class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+              Peta belum tersedia untuk laporan ini.
+            </p>
+          </section>
+
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <a
+              :href="`tel:${selectedReport.contact}`"
+              class="flex-1 py-3 rounded-full bg-[#60C1E5] hover:bg-[#4eb2d7] text-white font-bold text-sm text-center transition shadow-sm"
+            >
+              Contact: {{ selectedReport.contact }}
+            </a>
             <button
               @click="closeDetail"
-              class="px-6 py-2.5 rounded-full bg-[#60C1E5] hover:bg-[#4eb2d7] text-white font-bold text-sm transition cursor-pointer"
+              class="px-6 py-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition cursor-pointer"
             >
               Close
             </button>

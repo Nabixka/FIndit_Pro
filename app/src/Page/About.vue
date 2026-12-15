@@ -1,6 +1,7 @@
 <script setup>
 import { Icon } from '@iconify/vue'
 import { useRouter } from 'vue-router'
+import { isAuthenticated } from '../services/auth-state'
 
 const router = useRouter()
 
@@ -203,11 +204,19 @@ const goToBrowse = () => {
         </p>
         <div class="flex flex-wrap justify-center gap-4 pt-2">
           <button
+            v-if="isAuthenticated"
             @click="goToReport"
             class="px-8 py-3 rounded-full bg-[#EDDA5E] text-slate-900 font-bold text-sm hover:bg-[#e3ce46] transition shadow-md cursor-pointer"
           >
             + Report an Item
           </button>
+          <router-link
+            v-else
+            to="/auth"
+            class="px-8 py-3 rounded-full bg-[#EDDA5E] text-slate-900 font-bold text-sm hover:bg-[#e3ce46] transition shadow-md"
+          >
+            Login
+          </router-link>
           <button
             @click="goToBrowse"
             class="px-8 py-3 rounded-full bg-white text-[#1E3A4C] font-bold text-sm hover:bg-slate-100 transition cursor-pointer"

@@ -1,4 +1,4 @@
-import { createReportModel, getAllReportModel, getitemsByCategoryModel, getMyItemsReportModel, getOneReportModel, updateReportModel } from "../models/items.model.js"
+import { createReportModel, deleteReportModel, getAllReportModel, getitemsByCategoryModel, getMyItemsReportModel, getOneReportModel, updateReportModel } from "../models/items.model.js"
 import { v7 as uuidv7 } from 'uuid'
 import { parseCoordinates, parseItemsTime } from "../utils.js"
 
@@ -86,11 +86,17 @@ const updateReportService = async (data) => {
     return update
 }
 
+// Delete Report
+const deleteReportService = async (user_uuid, uuid) => {
+    const deleteReport = await deleteReportModel(user_uuid, uuid)
+}
+
 export {
     getAllReportService,
     getitemsByCategoryService,
     getOneReportService,
     getMyItemsReportService,
     createReportService,
-    updateReportService
+    updateReportService,
+    deleteReportService
 }

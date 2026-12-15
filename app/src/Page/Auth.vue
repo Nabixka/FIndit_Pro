@@ -2,6 +2,8 @@
 import { ref, reactive } from 'vue'
 import api from '../services/api'
 import { useRouter } from 'vue-router'
+import { setAccessToken } from '../services/auth-state'
+import { getApiErrorMessage } from '../utils/api-error'
 
 
 // Variable
@@ -44,22 +46,31 @@ const handleSubmit = async () => {
   try {
     const { data } = await api.post(endpoint, payload)
 
-    const accessToken = data?.data?.token
-    if(accessToken){
-      localStorage.setItem('access_token', accessToken)
+    const accessToken = data?.token ?? data?.data?.token
+    if (!accessToken) {
+      throw new Error('Server tidak mengirim token login.')
     }
+    setAccessToken(accessToken)
 
     if(isLogin.value){
       successMessage.value = 'Login berhasil! Mengalihkan ke beranda...'
-      router.push('/dashboard')
     } 
     else {
       successMessage.value = 'Registrasi berhasil!'
-      router.push('/dashboard')
     }
+
+    const redirect = router.currentRoute.value.query.redirect
+    const destination =
+      typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
+        ? redirect
+        : '/'
+    router.push(destination)
   } 
   catch(err){
-    errorMessage.value = 'Gagal terhubung ke server.'
+    errorMessage.value = getApiErrorMessage(
+      err,
+      isLogin.value ? 'Gagal login. Silakan coba lagi.' : 'Gagal mendaftar. Silakan coba lagi.'
+    )
   } 
   finally{
     isLoading.value = false

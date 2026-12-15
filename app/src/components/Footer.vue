@@ -1,12 +1,12 @@
 <script setup>
 import { Icon } from '@iconify/vue'
+import { isAuthenticated } from '../services/auth-state'
 
 const currentYear = new Date().getFullYear()
 
 const quickLinks = [
   { name: 'Home', path: '/' },
   { name: 'Lost & Found', path: '/report-items' },
-  { name: 'Report Item', path: '/report-items/create' },
   { name: 'About Us', path: '/about' },
 ]
 
@@ -68,6 +68,19 @@ const categories = [
                 class="text-slate-300 hover:text-[#60C1E5] transition"
               >
                 {{ link.name }}
+              </router-link>
+            </li>
+            <li v-if="isAuthenticated">
+              <router-link
+                to="/report-items/create"
+                class="text-slate-300 hover:text-[#60C1E5] transition"
+              >
+                Report Item
+              </router-link>
+            </li>
+            <li v-else>
+              <router-link to="/auth" class="text-slate-300 hover:text-[#60C1E5] transition">
+                Login
               </router-link>
             </li>
           </ul>

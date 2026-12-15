@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createReportController, getAllItemController, getitemsByCategoryController, getMyItemReportController } from "../controller/items.controller.js";
+import { createReportController, deleteReportController, getAllItemController, getitemsByCategoryController, getMyItemReportController } from "../controller/items.controller.js";
 import { verifyTokenMiddleWare } from "../middlewares/token.middlewares.js";
 import { uploadMiddleware } from "../middlewares/image.middleware.js";
 
@@ -16,5 +16,8 @@ router.get('/user', verifyTokenMiddleWare, getMyItemReportController)
 
 // Get Item By Category
 router.get('/category/:category', getitemsByCategoryController)
+
+// Delete Report
+router.delete('/:uuid', verifyTokenMiddleWare, deleteReportController)
 
 export default router
