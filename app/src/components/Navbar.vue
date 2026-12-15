@@ -8,6 +8,7 @@ const navItems = [
   { name: 'Home', path: '/dashboard' },
   { name: 'Lost & Found', path: '/report-items' },
   { name: 'About us', path: '/about' },
+  { name: 'My Report', path: '/my-report' },
 ]
 
 const toggleMenu = () => {
@@ -20,7 +21,7 @@ const closeMenu = () => {
 </script>
 
 <template>
-  <header class="fixed top-0 left-0 right-0 z-50 bg-[#60C1E5] shadow-md shadow-[#60C1E5]/20">
+  <header class="fixed top-0 left-0 right-0 z-10000 bg-[#60C1E5] shadow-md shadow-[#60C1E5]/20">
     <div class="max-w-7xl mx-auto px-5 sm:px-10 lg:px-15 py-3 flex justify-between items-center">
       <!-- Brand -->
       <router-link

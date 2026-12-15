@@ -37,3 +37,26 @@ export const parseItemsTime = (value) => {
 
     return parsed.toISOString()
 }
+
+export const parseCoordinates = (latitudeValue, longitudeValue) => {
+    const parseCoordinate = (value, minimum, maximum) => {
+        if (
+            (typeof value !== "string" && typeof value !== "number") ||
+            String(value).trim() === ""
+        ) {
+            throw new Error("INVALID_COORDINATES")
+        }
+
+        const coordinate = Number(value)
+        if (!Number.isFinite(coordinate) || coordinate < minimum || coordinate > maximum) {
+            throw new Error("INVALID_COORDINATES")
+        }
+
+        return coordinate
+    }
+
+    return {
+        latitude: parseCoordinate(latitudeValue, -90, 90),
+        longitude: parseCoordinate(longitudeValue, -180, 180)
+    }
+}

@@ -108,6 +108,8 @@ const createReportController = async (req, res) => {
             report_title,
             report_description,
             location,
+            latitude,
+            longitude,
             status,
             category,
             reward,
@@ -116,7 +118,7 @@ const createReportController = async (req, res) => {
         const items_image = req.file?.filename ?? null
 
         // Validation is Filled
-        if(!report_title || !report_description || !location || !status ||!category || !reward || !items_time){
+        if(!report_title || !location || !status || !category || !items_time){
             return res.status(400).json({
                 message: "Must be assigned"
             })
@@ -125,11 +127,13 @@ const createReportController = async (req, res) => {
         const payload = {
             user_uuid           : user_uuid,
             report_title        : report_title,
-            report_description  : report_description,
+            report_description  : report_description ?? '',
             location            : location,
+            latitude            : latitude,
+            longitude           : longitude,
             status              : status.trim().toLowerCase(),
             category            : category.trim().toLowerCase(),
-            reward              : reward,
+            reward              : reward ?? '',
             items_time          : items_time,
             items_image         : `/uploads/${items_image}`
         }
@@ -147,6 +151,11 @@ const createReportController = async (req, res) => {
         if(err.message === "INVALID_ITEMS_TIME"){
             return res.status(400).json({
                 message: "Wrong Time Format"
+            })
+        }
+        else if(err.message === "INVALID_COORDINATES"){
+            return res.status(400).json({
+                message: "Latitude and longitude must be valid coordinates"
             })
         }
         else if(err.code === "23514"){
@@ -171,6 +180,8 @@ const updateReportController = async (req, res) => {
             report_title,
             report_description,
             location,
+            latitude,
+            longitude,
             status,
             category,
             reward,
@@ -184,6 +195,8 @@ const updateReportController = async (req, res) => {
             report_title       : report_title,
             report_description : report_description,
             location           : location,
+            latitude           : latitude,
+            longitude          : longitude,
             status             : status,
             category           : category,
             reward             : reward,
@@ -200,7 +213,12 @@ const updateReportController = async (req, res) => {
         })
     }
     catch(err){
-        if(err.message === "NOT_FOUND"){
+        if(err.message === "INVALID_COORDINATES"){
+            return res.status(400).json({
+                message: "Latitude and longitude must be valid coordinates"
+            })
+        }
+        else if(err.message === "NOT_FOUND"){
             return res.status(404).json({
                 message: "Report not found"
             })

@@ -1,6 +1,6 @@
 import { createReportModel, getAllReportModel, getitemsByCategoryModel, getMyItemsReportModel, getOneReportModel, updateReportModel } from "../models/items.model.js"
 import { v7 as uuidv7 } from 'uuid'
-import { parseItemsTime } from "../utils.js"
+import { parseCoordinates, parseItemsTime } from "../utils.js"
 
 // Get All Report
 const getAllReportService = async () => {
@@ -38,12 +38,15 @@ const getMyItemsReportService = async (user_uuid) => {
 const createReportService = async (data) => {
     // Data
     const uuid = uuidv7()
+    const { latitude, longitude } = parseCoordinates(data.latitude, data.longitude)
     const payload = {
         uuid               : uuid,
         user_uuid          : data.user_uuid,
         report_title       : data.report_title,
         report_description : data.report_description,
         location           : data.location,
+        latitude           : latitude,
+        longitude          : longitude,
         status             : data.status,
         category           : data.category,
         reward             : data.reward,
@@ -58,6 +61,10 @@ const createReportService = async (data) => {
 }
 
 const updateReportService = async (data) => {
+    const coordinates = data.latitude === undefined && data.longitude === undefined
+        ? {}
+        : parseCoordinates(data.latitude, data.longitude)
+
     // Data
     const payload = {
         uuid               : data.uuid,
@@ -65,6 +72,7 @@ const updateReportService = async (data) => {
         report_title       : data.report_title,
         report_description : data.report_description,
         location           : data.location,
+        ...coordinates,
         status             : data.status,
         category           : data.category,
         reward             : data.reward,

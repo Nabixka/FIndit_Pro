@@ -11,6 +11,8 @@ const getAllReportModel = async () => {
                 ri.report_description,
                 ri.items_image,
                 ri.location,
+                ri.latitude,
+                ri.longitude,
                 ri.user_report,
                 ri.status,
                 ri.reward,
@@ -39,6 +41,8 @@ const getitemsByCategoryModel = async (category) => {
                 ri.report_description,
                 ri.items_image,
                 ri.location,
+                ri.latitude,
+                ri.longitude,
                 ri.status,
                 ri.reward,
                 ri.items_time,
@@ -67,13 +71,17 @@ const getOneReportModel = async (uuid) => {
                 ri.report_description,
                 ri.items_image,
                 ri.location,
+                ri.latitude,
+                ri.longitude,
                 ri.status,
                 ri.reward,
                 ri.items_time,
                 ri.category,
+                ri.user_report AS user_uuid,
                 u.uuid AS reporter_uuid,
                 u.username AS reporter_name
             FROM report_items ri
+            JOIN users u ON ri.user_report = u.uuid
             WHERE ri.uuid = $1
             `, [uuid])
 
@@ -94,12 +102,14 @@ const getMyItemsReportModel = async (user_uuid) => {
                 ri.report_description,
                 ri.items_image,
                 ri.location,
+                ri.latitude,
+                ri.longitude,
                 ri.status,
                 ri.reward,
                 ri.items_time,
-                ri.category,
+                ri.category
             FROM report_items ri
-            WHERE u.uuid = $1
+            WHERE ri.user_report = $1
             `, [user_uuid])
 
         return getReport.rows
@@ -118,6 +128,8 @@ const createReportModel = async (data) => {
             report_title,
             report_description,
             location,
+            latitude,
+            longitude,
             status,
             category,
             reward,
@@ -132,13 +144,15 @@ const createReportModel = async (data) => {
                 report_description, 
                 items_image, 
                 location, 
+                latitude,
+                longitude,
                 status, 
                 user_report, 
                 category, 
                 reward, 
                 items_time
             ) 
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             RETURNING *
         `
 
@@ -148,6 +162,8 @@ const createReportModel = async (data) => {
             report_description,
             items_image,
             location,
+            latitude,
+            longitude,
             status,
             user_uuid,
             category,
@@ -173,6 +189,8 @@ const updateReportModel = async (data) => {
             report_title,
             report_description,
             location,
+            latitude,
+            longitude,
             status,
             category,
             reward,
@@ -196,18 +214,22 @@ const updateReportModel = async (data) => {
                 report_title = $1,
                 report_description = $2,
                 location = $3,
-                status = $4,
-                category = $5,
-                reward = $6,
-                items_time = $7,
-                items_image = $8
-            WHERE uuid = $9
+                latitude = $4,
+                longitude = $5,
+                status = $6,
+                category = $7,
+                reward = $8,
+                items_time = $9,
+                items_image = $10
+            WHERE uuid = $11
         `
 
         const values = {
             report_title       : report_title ?? getOldData.report_title,
             report_description : report_description ?? getOldData.report_description,
             location           : location ?? getOldData.location,
+            latitude           : latitude ?? getOldData.latitude,
+            longitude          : longitude ?? getOldData.longitude,
             status             : status ?? getOldData.status,
             category           : category ?? getOldData.category,
             reward             : reward ?? getOldData.reward,

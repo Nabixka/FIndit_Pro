@@ -3,6 +3,7 @@ import { Icon } from '@iconify/vue'
 import { onBeforeUnmount, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../services/api'
+import LocationMap from '../components/LocationMap.vue'
 
 const router = useRouter()
 
@@ -15,6 +16,8 @@ const form = reactive({
   report_title: '',
   report_description: '',
   location: '',
+  latitude: null,
+  longitude: null,
   status: 'lost',
   category: 'Items',
   reward: '',
@@ -46,12 +49,26 @@ const clearImage = () => {
   imagePreview.value = ''
 }
 
+const handleLocationSelect = ({ latitude, longitude, location }) => {
+  form.latitude = latitude
+  form.longitude = longitude
+  if (location) {
+    form.location = location
+  }
+}
+
 const handleSubmit = async () => {
   errorMessage.value = ''
   successMessage.value = ''
 
-  if (!form.report_title.trim() || !form.location.trim() || !form.items_time) {
-    errorMessage.value = 'Judul laporan, lokasi, dan waktu kejadian wajib diisi.'
+  if (
+    !form.report_title.trim() ||
+    !form.location.trim() ||
+    !form.items_time ||
+    form.latitude === null ||
+    form.longitude === null
+  ) {
+    errorMessage.value = 'Judul laporan, lokasi, titik peta, dan waktu kejadian wajib diisi.'
     return
   }
 
@@ -61,6 +78,8 @@ const handleSubmit = async () => {
     payload.append('report_title', form.report_title.trim())
     payload.append('report_description', form.report_description.trim())
     payload.append('location', form.location.trim())
+    payload.append('latitude', String(form.latitude))
+    payload.append('longitude', String(form.longitude))
     payload.append('status', form.status)
     payload.append('category', form.category)
     payload.append('reward', form.reward.trim())
@@ -236,6 +255,27 @@ onBeforeUnmount(() => {
               class="w-full px-4 py-2.5 rounded-xl bg-[#F7FBFD] border border-slate-200 text-sm focus:outline-none focus:border-[#60C1E5] transition"
             />
           </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <div>
+            <label class="text-sm font-bold text-[#1E3A4C]">
+              Choose a point on the map <span class="text-rose-500">*</span>
+            </label>
+            <p class="mt-1 text-xs text-slate-500">
+              Klik peta untuk menandai lokasi kejadian. Geser atau zoom peta untuk menemukan titik yang tepat.
+            </p>
+          </div>
+          <LocationMap
+            :latitude="form.latitude"
+            :longitude="form.longitude"
+            selectable
+            @select="handleLocationSelect"
+          />
+          <p v-if="form.latitude !== null" class="text-xs text-[#1B7FA6]" aria-live="polite">
+            Koordinat dipilih: {{ form.latitude.toFixed(5) }}, {{ form.longitude.toFixed(5) }}
+          </p>
+          <p v-else class="text-xs text-slate-500">Belum ada titik peta yang dipilih.</p>
         </div>
 
         <!-- Reward -->

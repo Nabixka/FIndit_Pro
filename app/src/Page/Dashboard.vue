@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../services/api'
 import { formatDate } from '../utils'
+import LocationMap from '../components/LocationMap.vue'
 
 const listReport = ref([])
 const router = useRouter()
@@ -231,10 +232,10 @@ onMounted(() => {
     <div
       v-if="selectedReport"
       @click.self="closeDetail"
-      class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+      class="fixed inset-0 z-10001 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
     >
       <div
-        class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200"
+        class="bg-white rounded-3xl max-h-[90vh] max-w-lg w-full overflow-y-auto shadow-2xl border border-slate-200"
       >
         <div class="relative aspect-video w-full bg-slate-100">
           <img
@@ -294,6 +295,19 @@ onMounted(() => {
               <span><strong>Reported by:</strong> {{ selectedReport.reporter_name }}</span>
             </div>
           </div>
+
+          <section>
+            <h4 class="mb-2 text-sm font-bold text-[#1E3A4C]">Lokasi di peta</h4>
+            <LocationMap
+              v-if="selectedReport.latitude != null && selectedReport.longitude != null"
+              :latitude="selectedReport.latitude"
+              :longitude="selectedReport.longitude"
+              show-distance
+            />
+            <p v-else class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+              Peta belum tersedia untuk laporan ini.
+            </p>
+          </section>
 
           <div class="flex items-center justify-between gap-3 pt-1">
             <a
