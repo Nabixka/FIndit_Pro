@@ -18,6 +18,8 @@ const successMessage = ref('')
 const overview = ref(null)
 const recentReports = ref([])
 const reports = ref([])
+const matches = ref([])
+const sentMatchKeys = ref([])
 const members = ref([])
 const reportSearch = ref('')
 const reportStatus = ref('all')
@@ -28,6 +30,7 @@ const adminForm = reactive({ username: '', email: '', password: '' })
 const sections = [
   { key: 'overview', label: 'Overview', path: '/admin', icon: 'akar-icons:dashboard' },
   { key: 'reports', label: 'Reports', path: '/admin/reports', icon: 'akar-icons:file' },
+  { key: 'matches', label: 'Matching', path: '/admin/matches', icon: 'akar-icons:link-chain' },
   { key: 'members', label: 'Members', path: '/admin/members', icon: 'akar-icons:people-group' },
   { key: 'admins', label: 'Add Admin', path: '/admin/admins', icon: 'akar-icons:person-add' },
 ]
@@ -65,6 +68,14 @@ const getImageSrc = (imagePath) => {
   return `${baseUrl.replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
 }
 
+const getMatchKey = (match) => `${match.lost.uuid}:${match.found.uuid}`
+const getMatchSignals = (match) => [
+  ['Gambar', match.signals.image],
+  ['Judul', match.signals.title],
+  ['Deskripsi', match.signals.description],
+  ['Lokasi', match.signals.location],
+]
+
 const loadSection = async () => {
   loading.value = true
   errorMessage.value = ''
@@ -94,11 +105,42 @@ const loadSection = async () => {
         throw new Error('Format data member dari server tidak valid.')
       }
       members.value = data.data
+    } else if (activeSection.value === 'matches') {
+      const { data } = await api.get('/admin/matches')
+      if (!Array.isArray(data?.data)) {
+        throw new Error('Format data hasil matching dari server tidak valid.')
+      }
+      matches.value = data.data
     }
   } catch (error) {
     errorMessage.value = getApiErrorMessage(error, `Gagal memuat ${sectionTitle.value.toLowerCase()}.`)
   } finally {
     loading.value = false
+  }
+}
+
+const sendMatchToUsers = async (match) => {
+  const key = getMatchKey(match)
+  actionId.value = `match:${key}`
+  errorMessage.value = ''
+  successMessage.value = ''
+  try {
+    const { data } = await api.post('/admin/matches/send', {
+      lost_uuid: match.lost.uuid,
+      found_uuid: match.found.uuid,
+    })
+    const count = data?.data?.recipient_count
+    if (!Number.isInteger(count) || count < 1) {
+      throw new Error('Format respons pengiriman matching dari server tidak valid.')
+    }
+    if (!sentMatchKeys.value.includes(key)) {
+      sentMatchKeys.value = [...sentMatchKeys.value, key]
+    }
+    successMessage.value = `Saran matching dikirim ke ${count} pengguna terkait.`
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error, 'Gagal mengirim saran matching.')
+  } finally {
+    actionId.value = ''
   }
 }
 
@@ -275,7 +317,7 @@ onMounted(loadSection)
       </div>
 
       <!-- Skeleton Loading State -->
-      <div v-if="loading" role="status" class="flex flex-col gap-5" aria-label="Memuat data">
+      <div v-if="loading && activeSection !== 'matches'" role="status" class="flex flex-col gap-5" aria-label="Memuat data">
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div
             v-for="n in 4"
@@ -502,6 +544,125 @@ onMounted(loadSection)
           class="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-sm text-slate-500"
         >
           Tidak ada laporan yang cocok dengan filter.
+        </div>
+      </section>
+
+      <!-- MATCHES SECTION -->
+      <section v-else-if="activeSection === 'matches'" class="flex flex-col gap-5">
+        <div
+          v-if="loading"
+          role="status"
+          class="rounded-2xl border border-[#60C1E5]/30 bg-white px-5 py-4 text-sm text-slate-600"
+        >
+          <p class="font-bold text-[#1E3A4C]">Menghitung saran kecocokan di server...</p>
+          <p class="mt-1 text-xs">
+            Proses pertama kali dapat lebih lama karena server mengunduh model lokal. Halaman tetap
+            dapat digunakan setelah hasil diterima.
+          </p>
+        </div>
+        <div class="flex flex-col gap-3 rounded-2xl border border-[#60C1E5]/30 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="font-extrabold text-[#1E3A4C]">Saran kecocokan LOST–FOUND</h2>
+            <p class="mt-1 max-w-3xl text-xs leading-relaxed text-slate-500">
+              Model membandingkan gambar, judul, deskripsi, dan lokasi. Skor hanya peringkat kemiripan,
+              bukan probabilitas atau keputusan otomatis—verifikasi setiap pasangan secara manual.
+            </p>
+          </div>
+          <button
+            type="button"
+            @click="loadSection"
+            :disabled="loading"
+            class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#60C1E5]/15 px-4 py-2.5 text-xs font-bold text-[#1B7FA6] transition hover:bg-[#60C1E5]/25 disabled:opacity-50"
+          >
+            <Icon icon="akar-icons:arrow-cycle" />
+            Hitung ulang
+          </button>
+        </div>
+
+        <div v-if="matches.length" class="grid gap-4 xl:grid-cols-2">
+          <article
+            v-for="match in matches"
+            :key="`${match.lost.uuid}-${match.found.uuid}`"
+            class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
+          >
+            <header class="flex items-center justify-between gap-3 border-b border-slate-100 bg-[#F7FBFD] px-5 py-3">
+              <span class="rounded-full bg-[#EDDA5E] px-3 py-1 text-[10px] font-bold uppercase text-slate-900">
+                {{ match.lost.category }}
+              </span>
+              <span class="text-sm font-extrabold text-[#1B7FA6]">
+                {{ Math.round(match.score * 100) }}% similarity score
+              </span>
+            </header>
+
+            <div class="grid gap-3 p-4 sm:grid-cols-2">
+              <div
+                v-for="report in [match.lost, match.found]"
+                :key="report.uuid"
+                class="min-w-0 rounded-xl border border-slate-100 p-3"
+              >
+                <div class="mb-2 flex items-center gap-2">
+                  <img
+                    v-if="report.items_image"
+                    :src="getImageSrc(report.items_image)"
+                    :alt="report.report_title"
+                    class="h-14 w-16 shrink-0 rounded-lg border border-slate-200 object-cover"
+                  />
+                  <div class="min-w-0">
+                    <span
+                      class="text-[10px] font-extrabold uppercase"
+                      :class="report.status === 'lost' ? 'text-rose-600' : 'text-[#1B7FA6]'"
+                    >
+                      {{ report.status }}
+                    </span>
+                    <h3 class="truncate text-sm font-bold text-[#1E3A4C]">{{ report.report_title }}</h3>
+                  </div>
+                </div>
+                <p class="line-clamp-2 min-h-9 text-xs text-slate-600">
+                  {{ report.report_description || 'Tidak ada deskripsi.' }}
+                </p>
+                <p class="mt-2 flex items-start gap-1 text-xs text-slate-500">
+                  <Icon icon="akar-icons:location" class="mt-0.5 shrink-0 text-[#60C1E5]" />
+                  <span>{{ report.location || 'Lokasi tidak tersedia' }}</span>
+                </p>
+                <p class="mt-1 truncate text-[11px] text-slate-400">
+                  {{ report.reporter_name }} · {{ formatDate(report.items_time, 'datetime') }}
+                </p>
+              </div>
+            </div>
+
+            <footer class="grid grid-cols-2 gap-2 border-t border-slate-100 px-5 py-3 text-xs sm:grid-cols-4">
+              <div v-for="signal in getMatchSignals(match)" :key="signal[0]" class="rounded-lg bg-[#F7FBFD] px-2.5 py-2">
+                <p class="text-[10px] text-slate-500">{{ signal[0] }}</p>
+                <p class="font-bold text-[#1E3A4C]">
+                  {{ signal[1] === null ? '—' : `${Math.round(signal[1] * 100)}%` }}
+                </p>
+              </div>
+              <p v-if="match.signals.distance_km !== null" class="col-span-2 text-[11px] text-slate-500 sm:col-span-4">
+                Jarak koordinat: {{ match.signals.distance_km }} km
+              </p>
+              <button
+                type="button"
+                :disabled="actionId === `match:${getMatchKey(match)}`"
+                @click="sendMatchToUsers(match)"
+                class="col-span-2 mt-1 rounded-xl bg-[#EDDA5E] px-4 py-2.5 text-xs font-bold text-slate-900 transition hover:bg-[#e3ce46] disabled:opacity-50 sm:col-span-4"
+              >
+                {{
+                  actionId === `match:${getMatchKey(match)}`
+                    ? 'Mengirim...'
+                    : sentMatchKeys.includes(getMatchKey(match))
+                      ? 'Kirim ulang ke pengguna'
+                      : 'Kirim saran ke kedua pengguna'
+                }}
+              </button>
+            </footer>
+          </article>
+        </div>
+
+        <div
+          v-else-if="!loading"
+          class="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-sm text-slate-500"
+        >
+          Belum ada pasangan LOST–FOUND dengan skor yang cukup untuk ditampilkan.
         </div>
       </section>
 

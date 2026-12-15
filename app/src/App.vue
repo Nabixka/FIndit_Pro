@@ -6,8 +6,6 @@ import Navbar from './components/Navbar.vue';
 const route = useRoute()
 </script>
 
-<script setup></script>
-
 <template>
   <div class="flex flex-col items-center justify-center">
     <Navbar  v-if="route.meta.navfoot"/>

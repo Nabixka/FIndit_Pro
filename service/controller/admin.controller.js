@@ -6,6 +6,7 @@ import {
     setMemberActiveService,
     setReportStatusService
 } from '../services/admin.service.js'
+import { getAdminMatchesService } from '../services/matching.service.js'
 
 const adminRegisterController = async (req, res) => {
     try {
@@ -49,6 +50,19 @@ const getAdminReportsController = async (req, res) => {
         return res.json({ message: 'Admin reports loaded', data })
     } catch (error) {
         return res.status(500).json({ message: 'Internal Server Error', error: error.message })
+    }
+}
+
+const getAdminMatchesController = async (req, res) => {
+    try {
+        const data = await getAdminMatchesService()
+        return res.json({ message: 'Report matches loaded', data })
+    } catch (error) {
+        console.error('Failed to calculate report matches:', error)
+        return res.status(500).json({
+            message: 'Failed to calculate report matches',
+            error: error.message
+        })
     }
 }
 
@@ -97,6 +111,7 @@ export {
     adminRegisterController,
     getAdminOverviewController,
     getAdminReportsController,
+    getAdminMatchesController,
     getAdminMembersController,
     setMemberActiveController,
     setReportStatusController

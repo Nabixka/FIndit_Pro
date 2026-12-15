@@ -19,6 +19,7 @@ const routes = [
     { path: '/my-report', component: MyReport, meta: { navfoot: true, requiresAuth: true }},
     { path: '/admin', component: AdminDashboard, meta: { navfoot: false, requiresAuth: true, requiresAdmin: true }},
     { path: '/admin/reports', component: AdminDashboard, meta: { navfoot: false, requiresAuth: true, requiresAdmin: true }},
+    { path: '/admin/matches', component: AdminDashboard, meta: { navfoot: false, requiresAuth: true, requiresAdmin: true }},
     { path: '/admin/members', component: AdminDashboard, meta: { navfoot: false, requiresAuth: true, requiresAdmin: true }},
     { path: '/admin/admins', component: AdminDashboard, meta: { navfoot: false, requiresAuth: true, requiresAdmin: true }},
     { path: '/admin/reports/:uuid/edit', component: CreateReport, meta: { navfoot: false, requiresAuth: true, requiresAdmin: true }}

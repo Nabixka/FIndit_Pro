@@ -126,6 +126,19 @@ async function migrate(){
             $$
         `)
 
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS match_notifications (
+                uuid              UUID         PRIMARY KEY,
+                recipient_uuid    UUID         NOT NULL REFERENCES users(uuid) ON DELETE CASCADE,
+                lost_report_uuid  UUID         NOT NULL REFERENCES report_items(uuid) ON DELETE CASCADE,
+                found_report_uuid UUID         NOT NULL REFERENCES report_items(uuid) ON DELETE CASCADE,
+                sent_by           UUID         REFERENCES users(uuid) ON DELETE SET NULL,
+                is_read           BOOLEAN      NOT NULL DEFAULT FALSE,
+                created_at        TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+                UNIQUE (recipient_uuid, lost_report_uuid, found_report_uuid)
+            )
+        `)
+
         console.log("Table created")
     }
     catch(err){

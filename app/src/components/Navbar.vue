@@ -1,9 +1,58 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
-import { isAuthenticated } from '../services/auth-state'
+import { formatDate } from '../utils'
+import api from '../services/api'
+import { getApiErrorMessage } from '../utils/api-error'
+import { isAuthenticated, userRole } from '../services/auth-state'
 
 const isMenuOpen = ref(false)
+const notificationsOpen = ref(false)
+const notificationsLoading = ref(false)
+const notificationsError = ref('')
+const notifications = ref([])
+const unreadNotificationCount = computed(
+  () => notifications.value.filter((notification) => !notification.is_read).length
+)
+
+const loadNotifications = async () => {
+  if (!isAuthenticated.value || userRole.value !== 'member') {
+    notifications.value = []
+    return
+  }
+
+  notificationsLoading.value = true
+  notificationsError.value = ''
+  try {
+    const { data } = await api.get('/notifications')
+    if (!Array.isArray(data?.data)) {
+      throw new Error('Format data notifikasi dari server tidak valid.')
+    }
+    notifications.value = data.data
+  } catch (error) {
+    notificationsError.value = getApiErrorMessage(error, 'Gagal memuat notifikasi.')
+  } finally {
+    notificationsLoading.value = false
+  }
+}
+
+const markNotificationRead = async (notification) => {
+  if (notification.is_read) return
+
+  try {
+    await api.patch(`/notifications/${notification.uuid}/read`)
+    notification.is_read = true
+  } catch (error) {
+    notificationsError.value = getApiErrorMessage(error, 'Gagal memperbarui notifikasi.')
+  }
+}
+
+const toggleNotifications = () => {
+  notificationsOpen.value = !notificationsOpen.value
+  if (notificationsOpen.value) loadNotifications()
+}
+
+watch([isAuthenticated, userRole], loadNotifications, { immediate: true })
 
 const navItems = [
   { name: 'Home', path: '/' },
@@ -68,6 +117,86 @@ const closeMenu = () => {
           Login
         </router-link>
       </nav>
+
+      <div v-if="isAuthenticated && userRole === 'member'" class="relative">
+        <button
+          type="button"
+          aria-label="Notifikasi"
+          :aria-expanded="notificationsOpen"
+          @click="toggleNotifications"
+          class="relative flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:bg-white/15"
+        >
+          <Icon icon="akar-icons:bell" class="text-xl" />
+          <span
+            v-if="unreadNotificationCount"
+            class="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#EDDA5E] px-1 text-[10px] font-extrabold text-slate-900"
+          >
+            {{ unreadNotificationCount }}
+          </span>
+        </button>
+
+        <section
+          v-if="notificationsOpen"
+          aria-label="Notifikasi matching"
+          class="fixed left-3 right-3 top-16 z-50 max-h-[75vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-3 sm:w-96"
+        >
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <h2 class="font-extrabold text-[#1E3A4C]">Notifikasi</h2>
+            <button
+              type="button"
+              @click="loadNotifications"
+              :disabled="notificationsLoading"
+              class="text-xs font-bold text-[#1B7FA6] hover:underline disabled:opacity-50"
+            >
+              Muat ulang
+            </button>
+          </div>
+
+          <p v-if="notificationsError" role="alert" class="mb-3 text-xs text-rose-600">
+            {{ notificationsError }}
+          </p>
+          <p v-if="notificationsLoading" role="status" class="py-4 text-center text-xs text-slate-500">
+            Memuat notifikasi...
+          </p>
+          <p
+            v-else-if="!notifications.length"
+            class="py-6 text-center text-xs text-slate-500"
+          >
+            Belum ada saran matching dari admin.
+          </p>
+
+          <article
+            v-for="notification in notifications"
+            :key="notification.uuid"
+            class="mb-2 rounded-xl border p-3 last:mb-0"
+            :class="notification.is_read ? 'border-slate-100 bg-white' : 'border-[#60C1E5]/40 bg-[#60C1E5]/10'"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-extrabold text-[#1E3A4C]">Saran kecocokan laporan</p>
+              <span class="shrink-0 text-[10px] text-slate-400">
+                {{ formatDate(notification.created_at, 'datetime') }}
+              </span>
+            </div>
+            <p class="mt-2 text-xs text-slate-600">
+              LOST: <strong>{{ notification.lost.report_title }}</strong>
+            </p>
+            <p class="mt-1 text-xs text-slate-600">
+              FOUND: <strong>{{ notification.found.report_title }}</strong>
+            </p>
+            <p class="mt-2 text-[11px] text-slate-500">
+              {{ notification.lost.location }} · {{ notification.found.location }}
+            </p>
+            <button
+              v-if="!notification.is_read"
+              type="button"
+              @click="markNotificationRead(notification)"
+              class="mt-2 text-[11px] font-bold text-[#1B7FA6] hover:underline"
+            >
+              Tandai sudah dibaca
+            </button>
+          </article>
+        </section>
+      </div>
 
       <!-- Mobile Hamburger Button -->
       <button

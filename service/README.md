@@ -28,12 +28,35 @@ The seed is repeatable for the configured email and does not print the password.
 Choose a strong password and keep it outside source control. Admin accounts can
 also be added later by an authenticated admin using `POST /admin/register`.
 
+## Matching demo data
+
+After creating an active admin, run this from the `service` directory:
+
+```sh
+node db/migrate.js
+node db/seed-matches.js
+```
+
+This idempotently creates eight fictional LOST/FOUND reports across the
+`items`, `animal`, and `person` categories, with nearby coordinates and
+locally generated sample images. It also creates the demo member accounts
+`matching.lost@example.test` and `matching.found@example.test`, which both use
+one randomly generated password. The seeder prints that password only when it
+creates the accounts; save it from the terminal output. The LOST and FOUND
+reports belong to separate demo accounts so the admin can test sending
+suggestions to both users. Running it again updates only those demo accounts
+and reports, leaves existing demo passwords unchanged, and does not delete
+other data. Re-run the migration once after updating the service if you have
+not yet created the notification table.
+
 ## Admin API
 
 All `/admin/*` endpoints require a valid access token for an active admin:
 
 - `GET /admin/overview` — report and account counts
 - `GET /admin/reports` — all reports
+- `GET /admin/matches` — local ML-ranked LOST–FOUND suggestions
+- `POST /admin/matches/send` — send a match suggestion to both report owners
 - `PATCH /admin/reports/:uuid/status` — set `lost` or `found`
 - `PUT /admin/reports/:uuid` and `DELETE /admin/reports/:uuid` — manage reports
 - `GET /admin/members` — list member accounts
@@ -42,3 +65,23 @@ All `/admin/*` endpoints require a valid access token for an active admin:
 
 Deactivated member accounts cannot log in or use authenticated endpoints. Their
 reports are retained.
+
+Members see matching suggestions in the notification bell in the navigation
+bar. Notifications are in-app only; no email or external messaging service is
+configured.
+
+## Local report matching
+
+The admin Matching page compares only reports with opposite statuses and the
+same category. It combines local image embeddings (CLIP), Indonesian/multilingual
+text embeddings (MiniLM), and coordinate distance when coordinates are
+available. If coordinates are missing, the model compares the location text.
+Scores rank candidates; they are not calibrated probabilities and must be
+verified by a person.
+
+The model runs inside the Node.js backend service using `onnxruntime-node`, not
+in the browser. The first matching request downloads quantized model files from
+Hugging Face to the backend machine's Transformers.js cache. Images and report
+text are processed locally and are not sent to an inference API. Embeddings are
+cached in memory and will be recomputed after the service restarts. Matching can
+take time on the first run; the endpoint returns up to 100 suggestions.
