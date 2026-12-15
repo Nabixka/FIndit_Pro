@@ -14,6 +14,7 @@ const routes = [
     { path : '/report-items', component: Report, meta: { navfoot: true }},
     { path : '/about', component: About, meta: { navfoot: true }},
     { path : '/report-items/create', component: CreateReport, meta: { navfoot: true, requiresAuth: true }},
+    { path : '/report-items/:uuid/edit', component: CreateReport, meta: { navfoot: true, requiresAuth: true }},
     { path: '/my-report', component: MyReport, meta: { navfoot: true, requiresAuth: true }}
 ]
 

@@ -63,10 +63,14 @@ const getOneReportController = async (req, res) => {
             })
         }
 
+        const report = { ...result }
+        delete report.user_uuid
+        delete report.reporter_uuid
+
         // return
         return res.json({
             message: "Success to get report",
-            data: result
+            data: report
         })
     }
     catch(err){
@@ -115,7 +119,7 @@ const createReportController = async (req, res) => {
             reward,
             items_time
         } = req.body
-        const items_image = req.file?.filename ?? null
+        const items_image = req.file ? `/uploads/${req.file.filename}` : null
 
         // Validation is Filled
         if(!report_title || !location || !status || !category || !items_time){
@@ -135,7 +139,7 @@ const createReportController = async (req, res) => {
             category            : category.trim().toLowerCase(),
             reward              : reward ?? '',
             items_time          : items_time,
-            items_image         : `/uploads/${items_image}`
+            items_image         : items_image
         }
 
         // Call createReportService
@@ -176,7 +180,6 @@ const updateReportController = async (req, res) => {
     try{
         const user_uuid = req.user.uuid
         const {
-            uuid,
             report_title,
             report_description,
             location,
@@ -187,19 +190,26 @@ const updateReportController = async (req, res) => {
             reward,
             items_time
         } = req.body
-        const items_image = req.file?.filename
+        const { uuid } = req.params
+        const items_image = req.file ? `/uploads/${req.file.filename}` : undefined
+
+        if(!report_title || !location || !status || !category || !items_time){
+            return res.status(400).json({
+                message: "Must be assigned"
+            })
+        }
 
         const payload = {
             uuid               : uuid,
             user_uuid          : user_uuid,
             report_title       : report_title,
-            report_description : report_description,
+            report_description : report_description ?? '',
             location           : location,
             latitude           : latitude,
             longitude          : longitude,
-            status             : status,
-            category           : category,
-            reward             : reward,
+            status             : status.trim().toLowerCase(),
+            category           : category.trim().toLowerCase(),
+            reward             : reward ?? '',
             items_time         : items_time,
             items_image        : items_image
         }
@@ -213,7 +223,12 @@ const updateReportController = async (req, res) => {
         })
     }
     catch(err){
-        if(err.message === "INVALID_COORDINATES"){
+        if(err.message === "INVALID_ITEMS_TIME"){
+            return res.status(400).json({
+                message: "Wrong Time Format"
+            })
+        }
+        else if(err.message === "INVALID_COORDINATES"){
             return res.status(400).json({
                 message: "Latitude and longitude must be valid coordinates"
             })
@@ -226,6 +241,11 @@ const updateReportController = async (req, res) => {
         else if(err.message === "FORBIDDEN"){
             return res.status(403).json({
                 message: "You're not authorize"
+            })
+        }
+        else if(err.code === "23514"){
+            return res.status(400).json({
+                message: "Wrong Status/category format"
             })
         }
 

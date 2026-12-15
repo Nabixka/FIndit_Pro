@@ -82,6 +82,10 @@ const goToCreate = () => {
   router.push('/report-items/create')
 }
 
+const goToEdit = (uuid) => {
+  router.push(`/report-items/${uuid}/edit`)
+}
+
 onMounted(() => {
     getReport()
 })
@@ -219,7 +223,7 @@ onMounted(() => {
         >
           <article
             v-for="report in filteredReports"
-            :key="report.id"
+            :key="report.uuid"
             class="group bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-[#60C1E5] shadow-sm hover:shadow-lg hover:shadow-[#60C1E5]/15 transition flex flex-col gap-3.5"
           >
             <!-- Image & Badges -->
@@ -233,7 +237,7 @@ onMounted(() => {
                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
               />
               <span
-                class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EDDA5E] text-slate-900 shadow-xs"
+                class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-[#EDDA5E] text-slate-900 shadow-xs"
               >
                 {{ report.category }}
               </span>
@@ -283,6 +287,13 @@ onMounted(() => {
 
             <!-- Action Buttons -->
             <div class="pt-2 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                @click="goToEdit(report.uuid)"
+                class="flex-1 py-2 px-3 rounded-xl bg-[#EDDA5E]/40 hover:bg-[#EDDA5E]/60 text-slate-800 font-bold text-xs transition cursor-pointer"
+              >
+                Edit
+              </button>
               <button
                 type="button"
                 @click="toggleStatus(report)"

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createReportController, deleteReportController, getAllItemController, getitemsByCategoryController, getMyItemReportController } from "../controller/items.controller.js";
+import { createReportController, deleteReportController, getAllItemController, getitemsByCategoryController, getMyItemReportController, getOneReportController, updateReportController } from "../controller/items.controller.js";
 import { verifyTokenMiddleWare } from "../middlewares/token.middlewares.js";
 import { uploadMiddleware } from "../middlewares/image.middleware.js";
 
@@ -16,6 +16,12 @@ router.get('/user', verifyTokenMiddleWare, getMyItemReportController)
 
 // Get Item By Category
 router.get('/category/:category', getitemsByCategoryController)
+
+// Get One Report
+router.get('/:uuid', getOneReportController)
+
+// Update Report
+router.put('/:uuid', verifyTokenMiddleWare, uploadMiddleware(), updateReportController)
 
 // Delete Report
 router.delete('/:uuid', verifyTokenMiddleWare, deleteReportController)

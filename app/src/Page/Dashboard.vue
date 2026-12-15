@@ -207,7 +207,7 @@ onMounted(() => {
                 />
                 <span
                   v-if="report.category"
-                  class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EDDA5E] text-slate-900 shadow-xs"
+                  class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-[#EDDA5E] text-slate-900 shadow-xs"
                 >
                   {{ report.category }}
                 </span>
@@ -218,7 +218,7 @@ onMounted(() => {
                       ? 'bg-rose-500 text-white'
                       : 'bg-[#1E3A4C] text-[#EDDA5E]'
                   "
-                  class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-xs"
+                  class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase shadow-xs"
                 >
                   {{ report.status }}
                 </span>

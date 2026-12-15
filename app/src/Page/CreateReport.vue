@@ -1,17 +1,23 @@
 <script setup>
 import { Icon } from '@iconify/vue'
-import { onBeforeUnmount, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onBeforeUnmount, onMounted, reactive, ref, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import api from '../services/api'
 import LocationMap from '../components/LocationMap.vue'
 import { getApiErrorMessage } from '../utils/api-error'
 
 const router = useRouter()
+const route = useRoute()
+const isEditing = computed(() => Boolean(route.params.uuid))
+const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
 
 const isSubmitting = ref(false)
+const isLoadingReport = ref(false)
 const errorMessage = ref('')
+const loadErrorMessage = ref('')
 const successMessage = ref('')
 const imagePreview = ref('')
+const existingImageUrl = ref('')
 
 const form = reactive({
   report_title: '',
@@ -31,6 +37,47 @@ const statusOptions = [
   { label: 'Lost (Hilang)', value: 'lost' },
   { label: 'Found (Ditemukan)', value: 'found' },
 ]
+
+const toDateTimeLocal = (value) => {
+  if (!value) return ''
+
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return localDate.toISOString().slice(0, 16)
+}
+
+const loadReport = async () => {
+  if (!isEditing.value) return
+
+  isLoadingReport.value = true
+  loadErrorMessage.value = ''
+  try {
+    const { data } = await api.get(`/report-items/${encodeURIComponent(route.params.uuid)}`)
+    const report = data?.data
+    if (!report) {
+      throw new Error('Data laporan tidak ditemukan.')
+    }
+
+    form.report_title = report.report_title ?? ''
+    form.report_description = report.report_description ?? ''
+    form.location = report.location ?? ''
+    form.latitude = report.latitude == null ? null : Number(report.latitude)
+    form.longitude = report.longitude == null ? null : Number(report.longitude)
+    form.status = report.status?.toLowerCase() ?? 'lost'
+    form.category =
+      categoryOptions.find((category) => category.toLowerCase() === report.category?.toLowerCase()) ??
+      'Items'
+    form.reward = report.reward ?? ''
+    form.items_time = toDateTimeLocal(report.items_time)
+    existingImageUrl.value = report.items_image ? `${baseUrl}${report.items_image}` : ''
+  } catch (error) {
+    loadErrorMessage.value = getApiErrorMessage(error, 'Gagal memuat laporan untuk diedit.')
+  } finally {
+    isLoadingReport.value = false
+  }
+}
 
 const handleImageChange = (event) => {
   const file = event.target.files?.[0] || null
@@ -90,14 +137,19 @@ const handleSubmit = async () => {
       payload.append('items_image', form.items_image)
     }
 
-    await api.post('/report-items', payload, {
+    const config = {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
-    })
+    }
+    if (isEditing.value) {
+      await api.put(`/report-items/${encodeURIComponent(route.params.uuid)}`, payload, config)
+    } else {
+      await api.post('/report-items', payload, config)
+    }
 
-    successMessage.value = 'Laporan berhasil dikirim!'
-    router.push('/report-items')
+    successMessage.value = isEditing.value ? 'Laporan berhasil diperbarui!' : 'Laporan berhasil dikirim!'
+    router.push(isEditing.value ? '/my-report' : '/report-items')
   } catch (err) {
     errorMessage.value = getApiErrorMessage(
       err,
@@ -113,6 +165,8 @@ onBeforeUnmount(() => {
     URL.revokeObjectURL(imagePreview.value)
   }
 })
+
+onMounted(loadReport)
 </script>
 
 <template>
@@ -129,15 +183,31 @@ onBeforeUnmount(() => {
           <span>Back</span>
         </button>
         <h1 class="font-extrabold text-3xl sm:text-4xl text-[#1E3A4C]">
-          Create <span class="text-[#D4B82A]">Report</span>
+          {{ isEditing ? 'Edit' : 'Create' }} <span class="text-[#D4B82A]">Report</span>
         </h1>
         <p class="text-sm sm:text-base text-slate-600">
-          Fill in the item details below to post a lost or found report to the community.
+          {{ isEditing ? 'Perbarui detail laporan Anda.' : 'Fill in the item details below to post a lost or found report to the community.' }}
         </p>
+      </div>
+
+      <div
+        v-if="isLoadingReport"
+        role="status"
+        class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500"
+      >
+        Memuat laporan...
+      </div>
+      <div
+        v-else-if="loadErrorMessage"
+        role="alert"
+        class="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-medium text-rose-700"
+      >
+        {{ loadErrorMessage }}
       </div>
 
       <!-- Form Card -->
       <form
+        v-else
         @submit.prevent="handleSubmit"
         class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col gap-6"
       >
@@ -302,7 +372,7 @@ onBeforeUnmount(() => {
           </label>
 
           <div
-            v-if="!imagePreview"
+            v-if="!imagePreview && !existingImageUrl"
             class="relative rounded-2xl border-2 border-dashed border-[#60C1E5]/50 hover:border-[#60C1E5] bg-[#F7FBFD] p-6 text-center transition"
           >
             <input
@@ -328,14 +398,27 @@ onBeforeUnmount(() => {
             v-else
             class="relative aspect-video w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
           >
-            <img :src="imagePreview" alt="Preview laporan" class="w-full h-full object-cover" />
+            <img :src="imagePreview || existingImageUrl" alt="Preview laporan" class="w-full h-full object-cover" />
             <button
+              v-if="imagePreview"
               type="button"
               @click="clearImage"
               class="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-xs font-bold text-rose-600 shadow-sm cursor-pointer"
             >
               Remove Photo
             </button>
+            <label
+              v-else
+              class="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700 cursor-pointer"
+            >
+              <input
+                type="file"
+                accept="image/*"
+                @change="handleImageChange"
+                class="absolute inset-0 h-full w-full opacity-0 cursor-pointer"
+              />
+              Replace photo
+            </label>
           </div>
         </div>
 
@@ -353,7 +436,7 @@ onBeforeUnmount(() => {
             :disabled="isSubmitting"
             class="px-9 py-3 rounded-full bg-[#EDDA5E] hover:bg-[#e3ce46] disabled:opacity-60 text-slate-900 font-bold text-sm transition shadow-md shadow-[#EDDA5E]/40 cursor-pointer"
           >
-            {{ isSubmitting ? 'Submitting...' : 'Publish Report' }}
+            {{ isSubmitting ? (isEditing ? 'Saving...' : 'Submitting...') : (isEditing ? 'Save Changes' : 'Publish Report') }}
           </button>
         </div>
       </form>

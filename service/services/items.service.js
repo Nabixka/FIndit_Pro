@@ -76,7 +76,7 @@ const updateReportService = async (data) => {
         status             : data.status,
         category           : data.category,
         reward             : data.reward,
-        items_time         : data.items_time,
+        items_time         : parseItemsTime(data.items_time),
         items_image        : data.items_image
     }
 
