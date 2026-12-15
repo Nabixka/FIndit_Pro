@@ -5,7 +5,7 @@ import { Icon } from '@iconify/vue'
 const isMenuOpen = ref(false)
 
 const navItems = [
-  { name: 'Home', path: '/' },
+  { name: 'Home', path: '/dashboard' },
   { name: 'Lost & Found', path: '/report-items' },
   { name: 'About us', path: '/about' },
 ]

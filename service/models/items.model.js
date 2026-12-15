@@ -15,6 +15,7 @@ const getAllReportModel = async () => {
                 ri.status,
                 ri.reward,
                 ri.items_time,
+                ri.category,
                 u.username AS reporter_name
             FROM report_items ri
             JOIN users u ON ri.user_report = u.uuid
@@ -41,6 +42,7 @@ const getitemsByCategoryModel = async (category) => {
                 ri.status,
                 ri.reward,
                 ri.items_time,
+                ri.category,
                 u.username AS report_name
             FROM report_items ri
             JOIN users u ON ri.user_report = u.uuid
@@ -68,6 +70,7 @@ const getOneReportModel = async (uuid) => {
                 ri.status,
                 ri.reward,
                 ri.items_time,
+                ri.category,
                 u.uuid AS reporter_uuid,
                 u.username AS reporter_name
             FROM report_items ri
@@ -94,6 +97,7 @@ const getMyItemsReportModel = async (user_uuid) => {
                 ri.status,
                 ri.reward,
                 ri.items_time,
+                ri.category,
             FROM report_items ri
             WHERE u.uuid = $1
             `, [user_uuid])

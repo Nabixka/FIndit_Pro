@@ -1,0 +1,319 @@
+<script setup>
+import { Icon } from '@iconify/vue'
+import { onBeforeUnmount, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import api from '../services/api'
+
+const router = useRouter()
+
+const isSubmitting = ref(false)
+const errorMessage = ref('')
+const successMessage = ref('')
+const imagePreview = ref('')
+
+const form = reactive({
+  report_title: '',
+  report_description: '',
+  location: '',
+  status: 'lost',
+  category: 'Items',
+  reward: '',
+  items_time: '',
+  items_image: null,
+})
+
+const categoryOptions = ['Animal', 'Person', 'Items']
+const statusOptions = [
+  { label: 'Lost (Hilang)', value: 'lost' },
+  { label: 'Found (Ditemukan)', value: 'found' },
+]
+
+const handleImageChange = (event) => {
+  const file = event.target.files?.[0] || null
+  if (imagePreview.value) {
+    URL.revokeObjectURL(imagePreview.value)
+  }
+
+  form.items_image = file
+  imagePreview.value = file ? URL.createObjectURL(file) : ''
+}
+
+const clearImage = () => {
+  if (imagePreview.value) {
+    URL.revokeObjectURL(imagePreview.value)
+  }
+  form.items_image = null
+  imagePreview.value = ''
+}
+
+const handleSubmit = async () => {
+  errorMessage.value = ''
+  successMessage.value = ''
+
+  if (!form.report_title.trim() || !form.location.trim() || !form.items_time) {
+    errorMessage.value = 'Judul laporan, lokasi, dan waktu kejadian wajib diisi.'
+    return
+  }
+
+  isSubmitting.value = true
+  try {
+    const payload = new FormData()
+    payload.append('report_title', form.report_title.trim())
+    payload.append('report_description', form.report_description.trim())
+    payload.append('location', form.location.trim())
+    payload.append('status', form.status)
+    payload.append('category', form.category)
+    payload.append('reward', form.reward.trim())
+    payload.append('items_time', new Date(form.items_time).toISOString())
+
+    if (form.items_image) {
+      payload.append('items_image', form.items_image)
+    }
+
+    await api.post('/report-items', payload, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    })
+
+    successMessage.value = 'Laporan berhasil dikirim!'
+    router.push('/report-items')
+  } catch (err) {
+    errorMessage.value =
+      err.response?.data?.message || 'Gagal mengirim laporan. Periksa kembali data Anda.'
+  } finally {
+    isSubmitting.value = false
+  }
+}
+
+onBeforeUnmount(() => {
+  if (imagePreview.value) {
+    URL.revokeObjectURL(imagePreview.value)
+  }
+})
+</script>
+
+<template>
+  <div class="w-full min-h-screen pt-20 pb-16 px-4 sm:px-8 lg:px-16 bg-[#F7FBFD] text-slate-800">
+    <div class="max-w-3xl mx-auto flex flex-col gap-8">
+      <!-- Header -->
+      <div class="flex flex-col gap-2">
+        <button
+          type="button"
+          @click="router.back()"
+          class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#1B7FA6] hover:underline w-fit cursor-pointer"
+        >
+          <Icon icon="akar-icons:arrow-left" />
+          <span>Back</span>
+        </button>
+        <h1 class="font-extrabold text-3xl sm:text-4xl text-[#1E3A4C]">
+          Create <span class="text-[#D4B82A]">Report</span>
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600">
+          Fill in the item details below to post a lost or found report to the community.
+        </p>
+      </div>
+
+      <!-- Form Card -->
+      <form
+        @submit.prevent="handleSubmit"
+        class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col gap-6"
+      >
+        <!-- Alert Messages -->
+        <div
+          v-if="errorMessage"
+          class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium"
+        >
+          {{ errorMessage }}
+        </div>
+        <div
+          v-if="successMessage"
+          class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium"
+        >
+          {{ successMessage }}
+        </div>
+
+        <!-- Status Toggle (lost / found) -->
+        <div class="flex flex-col gap-2">
+          <label class="text-xs font-bold uppercase tracking-wider text-[#1E3A4C]">
+            Report Status
+          </label>
+          <div class="grid grid-cols-2 gap-3 bg-[#F7FBFD] p-1.5 rounded-2xl border border-slate-200">
+            <button
+              v-for="item in statusOptions"
+              :key="item.value"
+              type="button"
+              @click="form.status = item.value"
+              :class="
+                form.status === item.value
+                  ? 'bg-[#60C1E5] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-[#1E3A4C]'
+              "
+              class="py-2.5 rounded-xl text-sm font-bold transition cursor-pointer"
+            >
+              {{ item.label }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Title & Category -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2 flex flex-col gap-1.5">
+            <label for="report_title" class="text-sm font-bold text-[#1E3A4C]">
+              Report Title <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="report_title"
+              v-model="form.report_title"
+              type="text"
+              required
+              placeholder="Contoh: Dompet Kulit Cokelat atau Kucing Persia Putih"
+              class="w-full px-4 py-2.5 rounded-xl bg-[#F7FBFD] border border-slate-200 text-sm focus:outline-none focus:border-[#60C1E5] transition"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="category" class="text-sm font-bold text-[#1E3A4C]">
+              Category <span class="text-rose-500">*</span>
+            </label>
+            <select
+              id="category"
+              v-model="form.category"
+              class="w-full px-4 py-2.5 rounded-xl bg-[#F7FBFD] border border-slate-200 text-sm focus:outline-none focus:border-[#60C1E5] transition cursor-pointer"
+            >
+              <option v-for="cat in categoryOptions" :key="cat" :value="cat">
+                {{ cat }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="flex flex-col gap-1.5">
+          <label for="report_description" class="text-sm font-bold text-[#1E3A4C]">
+            Description
+          </label>
+          <textarea
+            id="report_description"
+            v-model="form.report_description"
+            rows="4"
+            placeholder="Jelaskan ciri-ciri khusus, warna, merek, atau kondisi barang/hewan/orang..."
+            class="w-full px-4 py-2.5 rounded-xl bg-[#F7FBFD] border border-slate-200 text-sm focus:outline-none focus:border-[#60C1E5] transition resize-y"
+          />
+        </div>
+
+        <!-- Location & Items Time -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="location" class="text-sm font-bold text-[#1E3A4C]">
+              Location <span class="text-rose-500">*</span>
+            </label>
+            <div class="relative">
+              <Icon
+                icon="akar-icons:location"
+                class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#60C1E5] text-base"
+              />
+              <input
+                id="location"
+                v-model="form.location"
+                type="text"
+                required
+                placeholder="Contoh: Stasiun Sudirman, Jakarta"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F7FBFD] border border-slate-200 text-sm focus:outline-none focus:border-[#60C1E5] transition"
+              />
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="items_time" class="text-sm font-bold text-[#1E3A4C]">
+              Date &amp; Time <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="items_time"
+              v-model="form.items_time"
+              type="datetime-local"
+              required
+              class="w-full px-4 py-2.5 rounded-xl bg-[#F7FBFD] border border-slate-200 text-sm focus:outline-none focus:border-[#60C1E5] transition"
+            />
+          </div>
+        </div>
+
+        <!-- Reward -->
+        <div class="flex flex-col gap-1.5">
+          <label for="reward" class="text-sm font-bold text-[#1E3A4C]">
+            Reward <span class="text-xs font-normal text-slate-400">(Optional)</span>
+          </label>
+          <input
+            id="reward"
+            v-model="form.reward"
+            type="text"
+            placeholder="Contoh: Rp100.000 atau Treat untuk kucing"
+            class="w-full px-4 py-2.5 rounded-xl bg-[#F7FBFD] border border-slate-200 text-sm focus:outline-none focus:border-[#60C1E5] transition"
+          />
+        </div>
+
+        <!-- Image Upload (items_image) -->
+        <div class="flex flex-col gap-2">
+          <label class="text-sm font-bold text-[#1E3A4C]">
+            Item Photo
+          </label>
+
+          <div
+            v-if="!imagePreview"
+            class="relative rounded-2xl border-2 border-dashed border-[#60C1E5]/50 hover:border-[#60C1E5] bg-[#F7FBFD] p-6 text-center transition"
+          >
+            <input
+              type="file"
+              accept="image/*"
+              @change="handleImageChange"
+              class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+            <div class="flex flex-col items-center gap-2 pointer-events-none">
+              <div
+                class="w-11 h-11 rounded-full bg-[#60C1E5]/15 text-[#1B7FA6] flex items-center justify-center"
+              >
+                <Icon icon="akar-icons:image" class="text-xl" />
+              </div>
+              <p class="text-sm font-semibold text-[#1E3A4C]">
+                Klik untuk memilih foto atau tarik file ke sini
+              </p>
+              <p class="text-xs text-slate-500">PNG, JPG, atau WEBP (maks. ukuran sesuai server)</p>
+            </div>
+          </div>
+
+          <div
+            v-else
+            class="relative aspect-video w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
+          >
+            <img :src="imagePreview" alt="Preview laporan" class="w-full h-full object-cover" />
+            <button
+              type="button"
+              @click="clearImage"
+              class="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-xs font-bold text-rose-600 shadow-sm cursor-pointer"
+            >
+              Remove Photo
+            </button>
+          </div>
+        </div>
+
+        <!-- Submit Actions -->
+        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-end gap-3">
+          <button
+            type="button"
+            @click="router.push('/report-items')"
+            class="px-6 py-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            :disabled="isSubmitting"
+            class="px-9 py-3 rounded-full bg-[#EDDA5E] hover:bg-[#e3ce46] disabled:opacity-60 text-slate-900 font-bold text-sm transition shadow-md shadow-[#EDDA5E]/40 cursor-pointer"
+          >
+            {{ isSubmitting ? 'Submitting...' : 'Publish Report' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</template>

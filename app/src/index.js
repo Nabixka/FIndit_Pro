@@ -2,12 +2,16 @@ import { createWebHistory, createRouter } from "vue-router";
 
 import Auth from "./Page/Auth.vue";
 import Dashboard from "./Page/Dashboard.vue";
-import ReportDetail from "./Page/ReportDetail.vue";
+import About from "./Page/About.vue";
+import Report from "./Page/Report.vue";
+import CreateReport from "./Page/CreateReport.vue";
 
 const routes = [
     { path : '/', component: Auth, meta: { navfoot: false }},
     { path : '/dashboard', component: Dashboard, meta: { navfoot: true }},
-    { path : '/report', component: ReportDetail, meta: { navfoot: true }}
+    { path : '/report-items', component: Report, meta: { navfoot: true }},
+    { path : '/about', component: About, meta: { navfoot: true }},
+    { path : '/report-items/create', component: CreateReport, meta: { navfoot: true }}
 ]
 
 export const router = createRouter({
