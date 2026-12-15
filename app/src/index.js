@@ -31,23 +31,23 @@ export const router = createRouter({
 })
 
 router.beforeEach((to) => {
-    if (to.meta.requiresAuth && !isAuthenticated.value) {
+    if(to.meta.requiresAuth && !isAuthenticated.value){
         return {
             path: '/auth',
             query: { redirect: to.fullPath }
         }
     }
 
-    if (to.path === '/auth' && isAuthenticated.value) {
+    if(to.path === '/auth' && isAuthenticated.value){
         return userRole.value === 'admin' ? '/admin' : '/'
     }
 
-    if (to.meta.requiresAdmin && userRole.value !== 'admin') {
+    if(to.meta.requiresAdmin && userRole.value !== 'admin'){
         return '/'
     }
 
     const isAdminPath = to.path === '/admin' || to.path.startsWith('/admin/')
-    if (isAuthenticated.value && userRole.value === 'admin' && !isAdminPath) {
+    if(isAuthenticated.value && userRole.value === 'admin' && !isAdminPath){
         return '/admin'
     }
 })

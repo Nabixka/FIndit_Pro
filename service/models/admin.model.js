@@ -59,7 +59,7 @@ const setMemberActiveModel = async (uuid, isActive) => {
         RETURNING uuid, username, email, is_active, created_at
     `, [isActive, uuid])
 
-    if (!result.rows[0]) {
+    if(!result.rows[0]){
         throw new Error('MEMBER_NOT_FOUND')
     }
 
@@ -74,7 +74,7 @@ const setReportStatusModel = async (uuid, status) => {
         RETURNING uuid, status
     `, [status, uuid])
 
-    if (!result.rows[0]) {
+    if(!result.rows[0]){
         throw new Error('REPORT_NOT_FOUND')
     }
 

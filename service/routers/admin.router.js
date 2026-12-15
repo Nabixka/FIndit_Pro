@@ -1,13 +1,5 @@
 import { Router } from 'express'
-import {
-    adminRegisterController,
-    getAdminMatchesController,
-    getAdminMembersController,
-    getAdminOverviewController,
-    getAdminReportsController,
-    setMemberActiveController,
-    setReportStatusController
-} from '../controller/admin.controller.js'
+import { adminRegisterController, getAdminMatchesController, getAdminMembersController, getAdminOverviewController, getAdminReportsController, setMemberActiveController, setReportStatusController } from '../controller/admin.controller.js'
 import { sendMatchSuggestionController } from '../controller/notification.controller.js'
 import { deleteReportController, updateReportController } from '../controller/items.controller.js'
 import { verifyAdminMiddleWare, verifyTokenMiddleWare } from '../middlewares/token.middlewares.js'

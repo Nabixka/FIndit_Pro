@@ -148,7 +148,8 @@ const seedMatches = async () => {
     const client = await pool.connect()
     let transactionStarted = false
 
-    try {
+    // Validate demo accounts and write sample reports
+    try{
         const adminResult = await client.query(`
             SELECT uuid
             FROM users
@@ -157,7 +158,7 @@ const seedMatches = async () => {
             LIMIT 1
         `)
         const admin = adminResult.rows[0]
-        if (!admin) {
+        if(!admin){
             throw new Error('Buat admin aktif terlebih dahulu dengan menjalankan node db/seed-admin.js')
         }
 
@@ -184,10 +185,10 @@ const seedMatches = async () => {
             demoUsers.lost.username,
             demoUsers.found.username,
         ])
-        if (existingDemoAccounts.rows.some((user) => !demoUserUuids.includes(user.uuid))) {
+        if(existingDemoAccounts.rows.some((user) => !demoUserUuids.includes(user.uuid))){
             throw new Error('Email atau username akun demo matching sudah digunakan akun lain')
         }
-        if (existingDemoAccounts.rows.length === 1) {
+        if(existingDemoAccounts.rows.length === 1){
             throw new Error('Hanya satu akun demo matching ditemukan; periksa data demo sebelum menjalankan ulang seeder')
         }
 
@@ -210,13 +211,14 @@ const seedMatches = async () => {
         transactionStarted = true
         for (const user of Object.values(demoUsers)) {
             const existingUser = existingDemoAccounts.rows.find((row) => row.uuid === user.uuid)
-            if (existingUser) {
+            if(existingUser){
                 await client.query(`
                     UPDATE users
                     SET username = $1, email = $2, role = 'member', is_active = TRUE
                     WHERE uuid = $3
                 `, [user.username, user.email, user.uuid])
-            } else {
+            }
+            else{
                 await client.query(`
                     INSERT INTO users (uuid, username, email, password, role, is_active)
                     VALUES ($1, $2, $3, $4, 'member', TRUE)
@@ -262,22 +264,27 @@ const seedMatches = async () => {
 
         console.log(`Seeded ${reports.length} matching reports.`)
         console.log(`Demo member accounts: ${demoUsers.lost.email}, ${demoUsers.found.email}`)
-        if (generatedPassword) {
+        if(generatedPassword){
             console.log(`Demo member password (save it now): ${generatedPassword}`)
-        } else {
+        }
+        else{
             console.log('Existing demo member passwords were left unchanged.')
         }
-    } catch (error) {
-        if (transactionStarted) await client.query('ROLLBACK')
-        throw error
-    } finally {
+    }
+    catch(err){
+        if(transactionStarted){
+            await client.query('ROLLBACK')
+        }
+        throw err
+    }
+    finally{
         client.release()
     }
 }
 
 seedMatches()
-    .catch((error) => {
-        console.error('Failed to seed matching reports:', error.message)
+    .catch((err) => {
+        console.error('Failed to seed matching reports:', err.message)
         process.exitCode = 1
     })
     .finally(() => pool.end())

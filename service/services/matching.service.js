@@ -19,7 +19,9 @@ let activeMatchRequest
 
 const getCachedEmbedding = (key) => {
     const value = embeddingCache.get(key)
-    if (!value) return null
+    if(!value){
+        return null
+    }
 
     embeddingCache.delete(key)
     embeddingCache.set(key, value)
@@ -29,28 +31,28 @@ const getCachedEmbedding = (key) => {
 const cacheEmbedding = (key, value) => {
     embeddingCache.delete(key)
     embeddingCache.set(key, value)
-    if (embeddingCache.size > MAX_CACHE_ENTRIES) {
+    if(embeddingCache.size > MAX_CACHE_ENTRIES){
         embeddingCache.delete(embeddingCache.keys().next().value)
     }
 }
 
 const getTextExtractor = () => {
-    if (!textExtractorPromise) {
+    if(!textExtractorPromise){
         textExtractorPromise = pipeline('feature-extraction', TEXT_MODEL, { dtype: 'q8' })
-            .catch((error) => {
+            .catch((err) => {
                 textExtractorPromise = null
-                throw error
+                throw err
             })
     }
     return textExtractorPromise
 }
 
 const getImageExtractor = () => {
-    if (!imageExtractorPromise) {
+    if(!imageExtractorPromise){
         imageExtractorPromise = pipeline('image-feature-extraction', IMAGE_MODEL, { dtype: 'q8' })
-            .catch((error) => {
+            .catch((err) => {
                 imageExtractorPromise = null
-                throw error
+                throw err
             })
     }
     return imageExtractorPromise
@@ -58,6 +60,7 @@ const getImageExtractor = () => {
 
 const normalizeText = (value) => String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, 1500)
 
+// Create embeddings for the report text fields
 const addTextEmbeddings = async (reports, vectorsByReport) => {
     const missingTexts = new Map()
 
@@ -70,14 +73,14 @@ const addTextEmbeddings = async (reports, vectorsByReport) => {
         const reportVectors = {}
 
         for (const [field, text] of Object.entries(fields)) {
-            if (!text) {
+            if(!text){
                 reportVectors[field] = null
                 continue
             }
 
             const key = `text:${text}`
             reportVectors[field] = key
-            if (!getCachedEmbedding(key)) {
+            if(!getCachedEmbedding(key)){
                 missingTexts.set(key, text)
             }
         }
@@ -85,7 +88,9 @@ const addTextEmbeddings = async (reports, vectorsByReport) => {
         vectorsByReport.set(report.uuid, reportVectors)
     }
 
-    if (!missingTexts.size) return
+    if(!missingTexts.size){
+        return
+    }
 
     const extractor = await getTextExtractor()
     const entries = [...missingTexts]
@@ -105,28 +110,39 @@ const addTextEmbeddings = async (reports, vectorsByReport) => {
 
     for (const reportVectors of vectorsByReport.values()) {
         for (const [field, key] of Object.entries(reportVectors)) {
-            if (key) reportVectors[field] = getCachedEmbedding(key)
+            if(key){
+                reportVectors[field] = getCachedEmbedding(key)
+            }
         }
     }
 }
 
 const getLocalImage = async (imagePath) => {
-    if (!imagePath) return null
+    if(!imagePath){
+        return null
+    }
 
     const filename = path.basename(String(imagePath))
-    if (!filename || filename === '.' || filename === path.sep) return null
+    if(!filename || filename === '.' || filename === path.sep){
+        return null
+    }
 
     const fullPath = path.join(path.resolve('uploads'), filename)
-    try {
+    try{
         const fileStats = await stat(fullPath)
-        if (!fileStats.isFile()) return null
+        if(!fileStats.isFile()){
+            return null
+        }
         return {
             fullPath,
             key: `image:${fullPath}:${fileStats.size}:${fileStats.mtimeMs}`,
         }
-    } catch (error) {
-        if (error.code === 'ENOENT') return null
-        throw error
+    }
+    catch(err){
+        if(err.code === 'ENOENT'){
+            return null
+        }
+        throw err
     }
 }
 
@@ -135,21 +151,24 @@ const addImageEmbeddings = async (reports, vectorsByReport) => {
 
     for (const report of reports) {
         const image = await getLocalImage(report.items_image)
-        if (!image) {
+        if(!image){
             vectorsByReport.get(report.uuid).image = null
             continue
         }
 
         const cached = getCachedEmbedding(image.key)
-        if (cached) {
+        if(cached){
             vectorsByReport.get(report.uuid).image = cached
-        } else {
+        }
+        else{
             vectorsByReport.get(report.uuid).image = image.key
             missingImages.push({ report, ...image })
         }
     }
 
-    if (!missingImages.length) return
+    if(!missingImages.length){
+        return
+    }
 
     const extractor = await getImageExtractor()
     for (let offset = 0; offset < missingImages.length; offset += IMAGE_BATCH_SIZE) {
@@ -157,18 +176,21 @@ const addImageEmbeddings = async (reports, vectorsByReport) => {
         const validImages = []
 
         for (const item of batch) {
-            try {
+            try{
                 validImages.push({
                     ...item,
                     image: await RawImage.read(item.fullPath),
                 })
-            } catch (error) {
-                console.warn(`Unable to read report image ${item.report.uuid}: ${error.message}`)
+            }
+            catch(err){
+                console.warn(`Unable to read report image ${item.report.uuid}: ${err.message}`)
                 vectorsByReport.get(item.report.uuid).image = null
             }
         }
 
-        if (!validImages.length) continue
+        if(!validImages.length){
+            continue
+        }
 
         const output = await extractor(validImages.map((item) => item.image))
         const dimension = output.dims.at(-1)
@@ -182,7 +204,9 @@ const addImageEmbeddings = async (reports, vectorsByReport) => {
 }
 
 const cosineSimilarity = (left, right) => {
-    if (!left || !right || left.length !== right.length) return null
+    if(!left || !right || left.length !== right.length){
+        return null
+    }
 
     let dot = 0
     let leftMagnitude = 0
@@ -193,30 +217,34 @@ const cosineSimilarity = (left, right) => {
         rightMagnitude += right[index] ** 2
     }
 
-    if (!leftMagnitude || !rightMagnitude) return null
+    if(!leftMagnitude || !rightMagnitude){
+        return null
+    }
     return Math.max(0, Math.min(1, dot / Math.sqrt(leftMagnitude * rightMagnitude)))
 }
 
 const getDistanceKm = (first, second) => {
     const rawCoordinates = [first.latitude, first.longitude, second.latitude, second.longitude]
-    if (
+    if(
         rawCoordinates.some(
             (coordinate) => coordinate === null || coordinate === undefined || coordinate === ''
         )
-    ) {
+    ){
         return null
     }
 
     const coordinates = rawCoordinates.map(Number)
-    if (!coordinates.every(Number.isFinite)) return null
+    if(!coordinates.every(Number.isFinite)){
+        return null
+    }
 
     const [firstLatitude, firstLongitude, secondLatitude, secondLongitude] = coordinates
-    if (
+    if(
         Math.abs(firstLatitude) > 90 ||
         Math.abs(secondLatitude) > 90 ||
         Math.abs(firstLongitude) > 180 ||
         Math.abs(secondLongitude) > 180
-    ) {
+    ){
         return null
     }
 
@@ -253,7 +281,9 @@ const scorePair = (lost, found, vectorsByReport) => {
     const weights = { image: 0.4, title: 0.25, description: 0.25, location: 0.1 }
     const availableSignals = Object.entries(signals).filter(([, value]) => value !== null)
     const weightTotal = availableSignals.reduce((total, [key]) => total + weights[key], 0)
-    if (!weightTotal) return null
+    if(!weightTotal){
+        return null
+    }
 
     const score = availableSignals.reduce(
         (total, [key, value]) => total + value * weights[key],
@@ -286,6 +316,7 @@ const toReportSummary = (report) => ({
     reporter_name: report.reporter_name,
 })
 
+// Rank LOST and FOUND reports with the same category
 const calculateMatches = async () => {
     const reports = await getAdminReportsService()
     const lostReports = reports.filter((report) => report.status === 'lost')
@@ -295,7 +326,9 @@ const calculateMatches = async () => {
             .filter((lost) => foundReports.some((found) => found.category === lost.category))
             .map((report) => report.category)
     )
-    if (!categoriesWithPairs.size) return []
+    if(!categoriesWithPairs.size){
+        return []
+    }
 
     const candidateReports = reports.filter((report) => categoriesWithPairs.has(report.category))
     const vectorsByReport = new Map()
@@ -329,7 +362,7 @@ const calculateMatches = async () => {
 }
 
 const getAdminMatchesService = () => {
-    if (!activeMatchRequest) {
+    if(!activeMatchRequest){
         activeMatchRequest = calculateMatches().finally(() => {
             activeMatchRequest = null
         })

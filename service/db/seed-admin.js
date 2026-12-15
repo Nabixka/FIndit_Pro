@@ -8,14 +8,14 @@ const seedAdmin = async () => {
     const email = process.env.ADMIN_EMAIL?.trim().toLowerCase()
     const password = process.env.ADMIN_PASSWORD
 
-    if (!username || !email || !password || password.trim().length < 8) {
+    if(!username || !email || !password || password.trim().length < 8){
         throw new Error('Set ADMIN_USERNAME and ADMIN_EMAIL, and provide an ADMIN_PASSWORD of at least 8 characters')
     }
 
     const passwordHash = await bcrypt.hash(password, 10)
     const client = await pool.connect()
 
-    try {
+    try{
         await client.query('BEGIN')
         const result = await client.query(`
             INSERT INTO users (uuid, username, email, password, role, is_active)
@@ -30,17 +30,19 @@ const seedAdmin = async () => {
         await client.query('COMMIT')
 
         console.log(`Admin ready: ${result.rows[0].username} (${result.rows[0].email})`)
-    } catch (error) {
+    }
+    catch(err){
         await client.query('ROLLBACK')
-        throw error
-    } finally {
+        throw err
+    }
+    finally{
         client.release()
     }
 }
 
 seedAdmin()
-    .catch((error) => {
-        console.error('Failed to seed admin:', error.message)
+    .catch((err) => {
+        console.error('Failed to seed admin:', err.message)
         process.exitCode = 1
     })
     .finally(() => pool.end())

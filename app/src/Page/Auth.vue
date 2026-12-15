@@ -42,20 +42,19 @@ const handleSubmit = async () => {
   const payload = isLogin.value
     ? { identifier: loginForm.identifier, password: loginForm.password }
     : { username: registerForm.username, email: registerForm.email, password: registerForm.password }
-
-  try {
+    try{
     const { data } = await api.post(endpoint, payload)
 
     const accessToken = data?.token ?? data?.data?.token
-    if (!accessToken) {
+    if(!accessToken){
       throw new Error('Server tidak mengirim token login.')
     }
     setAccessToken(accessToken)
 
     if(isLogin.value){
       successMessage.value = 'Login berhasil! Mengalihkan ke beranda...'
-    } 
-    else {
+    }
+    else{
       successMessage.value = 'Registrasi berhasil!'
     }
 
@@ -76,7 +75,7 @@ const handleSubmit = async () => {
       err,
       isLogin.value ? 'Gagal login. Silakan coba lagi.' : 'Gagal mendaftar. Silakan coba lagi.'
     )
-  } 
+  }
   finally{
     isLoading.value = false
   }

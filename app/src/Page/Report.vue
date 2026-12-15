@@ -1,7 +1,7 @@
 <script setup>
 import { Icon } from '@iconify/vue'
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { formatDate } from '../utils'
 import api from '../services/api'
 import LocationMap from '../components/LocationMap.vue'
@@ -9,7 +9,8 @@ import { isAuthenticated } from '../services/auth-state'
 import { getApiErrorMessage } from '../utils/api-error'
 
 const router = useRouter()
-const baseUrl = import.meta.env.VITE_API_URL
+const route = useRoute()
+const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
 
 const searchQuery = ref('')
 const activeCategory = ref('Semua')
@@ -17,24 +18,40 @@ const activeStatus = ref('All')
 const selectedReport = ref(null)
 const listReport = ref([])
 const isLoading = ref(false)
+const detailLoading = ref(false)
+const detailError = ref('')
 const errorMessage = ref('')
+let detailRequestId = 0
 
 const categories = ['Semua', 'Animal', 'Person', 'Items']
 const statuses = ['All', 'Lost', 'Found']
 
+const getImageSrc = (imagePath) => {
+  if(!imagePath){
+    return '/src/assets/vite.svg'
+  }
+  if(/^https?:\/\//i.test(imagePath)) {
+    return imagePath
+  }
+  return `${baseUrl.replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
+}
+
+// Load Report List
 const getReport = async () => {
   isLoading.value = true
   errorMessage.value = ''
-  try {
+  try{
     const res = await api('/report-items')
-    if (!Array.isArray(res.data?.data)) {
+    if(!Array.isArray(res.data?.data)){
       throw new Error('Format data laporan dari server tidak valid.')
     }
     listReport.value = res.data.data
-  } catch (err) {
+  }
+  catch(err){
     console.error('Gagal memuat laporan:', err)
     errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
-  } finally {
+  }
+  finally{
     isLoading.value = false
   }
 }
@@ -68,10 +85,61 @@ const resetFilters = () => {
 
 const openDetail = (report) => {
   selectedReport.value = report
+  if(route.query.report !== report.uuid){
+    router.replace({ path: route.path, query: { ...route.query, report: report.uuid } })
+  }
 }
 
 const closeDetail = () => {
   selectedReport.value = null
+  if(route.query.report){
+    const query = { ...route.query }
+    delete query.report
+    router.replace({ path: route.path, query })
+  }
+}
+
+// Load Report Detail from Notification URL
+const openReportFromRoute = async (reportUuid) => {
+  const requestId = ++detailRequestId
+  if(typeof reportUuid !== 'string' || !reportUuid){
+    selectedReport.value = null
+    detailLoading.value = false
+    detailError.value = ''
+    return
+  }
+
+  const listedReport = listReport.value.find((report) => report.uuid === reportUuid)
+  if(listedReport){
+    selectedReport.value = listedReport
+    detailLoading.value = false
+    detailError.value = ''
+    return
+  }
+
+  selectedReport.value = null
+  detailLoading.value = true
+  detailError.value = ''
+  try{
+    const { data } = await api.get(`/report-items/${encodeURIComponent(reportUuid)}`)
+    if(requestId !== detailRequestId){
+      return
+    }
+    if(!data?.data || data.data.uuid !== reportUuid){
+      throw new Error('Detail laporan dari server tidak valid.')
+    }
+    selectedReport.value = data.data
+  }
+  catch(error){
+    if(requestId === detailRequestId){
+      detailError.value = getApiErrorMessage(error, 'Gagal memuat detail laporan.')
+    }
+  }
+  finally{
+    if(requestId === detailRequestId){
+      detailLoading.value = false
+    }
+  }
 }
 
 const goToCreate = () => {
@@ -79,8 +147,10 @@ const goToCreate = () => {
 }
 
 onMounted(() => {
-    getReport()
+  getReport()
 })
+
+watch(() => route.query.report, openReportFromRoute, { immediate: true })
 </script>
 
 <template>
@@ -241,7 +311,7 @@ onMounted(() => {
             <!-- Image & Badges -->
             <div class="relative aspect-video w-full overflow-hidden rounded-xl bg-[#60C1E5]/10">
               <img
-                :src="`${baseUrl}${report.items_image}`"
+                :src="getImageSrc(report.items_image)"
                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
               />
               <span
@@ -287,6 +357,30 @@ onMounted(() => {
       </div>
     </section>
 
+    <div
+      v-if="detailLoading || detailError"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Detail laporan"
+      class="fixed inset-0 z-10001 flex items-center justify-center bg-slate-900/50 p-4"
+    >
+      <div class="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
+        <p v-if="detailLoading" role="status" class="text-sm text-slate-600">
+          Memuat detail laporan...
+        </p>
+        <template v-else>
+          <p role="alert" class="text-sm text-rose-700">{{ detailError }}</p>
+          <button
+            type="button"
+            @click="closeDetail"
+            class="mt-4 rounded-full bg-[#EDDA5E] px-5 py-2 text-sm font-bold text-slate-900 hover:bg-[#e3ce46]"
+          >
+            Tutup
+          </button>
+        </template>
+      </div>
+    </div>
+
     <!-- Detail Modal -->
     <div
       v-if="selectedReport"
@@ -298,7 +392,7 @@ onMounted(() => {
       >
         <div class="relative aspect-video w-full bg-slate-100">
           <img
-            :src="`${baseUrl}${selectedReport.items_image}`"
+            :src="getImageSrc(selectedReport.items_image)"
             :alt="selectedReport.report_title"
             class="w-full h-full object-cover"
           />
@@ -315,7 +409,7 @@ onMounted(() => {
             </span>
             <span
               :class="
-                selectedReport.status === 'Lost'
+                selectedReport.status?.toLowerCase() === 'lost'
                   ? 'bg-rose-500 text-white'
                   : 'bg-[#1E3A4C] text-[#EDDA5E]'
               "

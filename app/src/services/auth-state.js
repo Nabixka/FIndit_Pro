@@ -3,11 +3,15 @@ import { ref } from 'vue'
 const ACCESS_TOKEN_KEY = 'access_token'
 
 const getRoleFromToken = (token) => {
-  if (!token) return null
+  if(!token){
+    return null
+  }
 
-  try {
+  try{
     const encodedPayload = token.split('.')[1]
-    if (!encodedPayload) return null
+    if(!encodedPayload){
+      return null
+    }
     const base64 = encodedPayload.replace(/-/g, '+').replace(/_/g, '/')
     const paddedBase64 = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')
     const bytes = Uint8Array.from(atob(paddedBase64), (character) => character.charCodeAt(0))
@@ -35,7 +39,7 @@ export const clearAccessToken = () => {
 }
 
 window.addEventListener('storage', (event) => {
-  if (event.key === ACCESS_TOKEN_KEY || event.key === null) {
+  if(event.key === ACCESS_TOKEN_KEY || event.key === null){
     const token = localStorage.getItem(ACCESS_TOKEN_KEY)
     isAuthenticated.value = Boolean(token)
     userRole.value = getRoleFromToken(token)

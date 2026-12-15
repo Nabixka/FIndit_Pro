@@ -1,10 +1,4 @@
-import {
-    getAdminMembersModel,
-    getAdminOverviewModel,
-    getAdminReportsModel,
-    setMemberActiveModel,
-    setReportStatusModel
-} from '../models/admin.model.js'
+import { getAdminMembersModel, getAdminOverviewModel, getAdminReportsModel, setMemberActiveModel, setReportStatusModel } from '../models/admin.model.js'
 
 const getAdminOverviewService = () => getAdminOverviewModel()
 const getAdminReportsService = () => getAdminReportsModel()
@@ -13,7 +7,7 @@ const setMemberActiveService = (uuid, isActive) => setMemberActiveModel(uuid, is
 
 const setReportStatusService = (uuid, status) => {
     const normalizedStatus = typeof status === 'string' ? status.trim().toLowerCase() : ''
-    if (!['lost', 'found'].includes(normalizedStatus)) {
+    if(!['lost', 'found'].includes(normalizedStatus)){
         throw new Error('INVALID_STATUS')
     }
 

@@ -15,7 +15,7 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('access_token')
-    if (token) {
+    if(token){
       config.headers.Authorization = `Bearer ${token}`
     }
     return config
@@ -29,9 +29,10 @@ let failedQueue = []
 
 const processQueue = (error, token = null) => {
   failedQueue.forEach((prom) => {
-    if (error) {
+    if(error){
       prom.reject(error)
-    } else {
+    }
+    else{
       prom.resolve(token)
     }
   })
@@ -48,8 +49,8 @@ api.interceptors.response.use(
       originalRequest?.url?.includes('/auth/register') ||
       originalRequest?.url?.includes('/auth/refresh-token')
 
-    if (error.response?.status === 401 && !originalRequest?._retry && !isAuthEndpoint) {
-      if (isRefreshing) {
+    if(error.response?.status === 401 && !originalRequest?._retry && !isAuthEndpoint){
+      if(isRefreshing){
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject })
         })
@@ -63,7 +64,7 @@ api.interceptors.response.use(
       originalRequest._retry = true
       isRefreshing = true
 
-      try {
+      try{
         const res = await axios.post(
           `${API_BASE_URL}/auth/refresh-token`,
           {},
@@ -71,7 +72,7 @@ api.interceptors.response.use(
         )
 
         const newAccessToken = res.data?.token || res.data?.access_token || res.data?.data?.token
-        if (!newAccessToken) {
+        if(!newAccessToken){
           throw new Error('Token baru tidak ditemukan dari response refresh')
         }
 
@@ -81,11 +82,12 @@ api.interceptors.response.use(
 
         processQueue(null, newAccessToken)
         return api(originalRequest)
-      } catch (refreshError) {
+      } catch(refreshError){
         processQueue(refreshError, null)
         clearAccessToken()
         return Promise.reject(refreshError)
-      } finally {
+      }
+      finally{
         isRefreshing = false
       }
     }

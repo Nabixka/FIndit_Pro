@@ -7,14 +7,14 @@ const currentYear = new Date().getFullYear()
 const quickLinks = [
   { name: 'Home', path: '/' },
   { name: 'Lost & Found', path: '/report-items' },
-  { name: 'About Us', path: '/about' },
+  { name: 'About Us', path: '/about' }
 ]
 
 const categories = [
   { name: 'Semua Laporan', path: '/report-items' },
   { name: 'Animal', path: '/report-items' },
-    { name: 'Person', path: '/report-items' },
-    { name: 'Items', path: '/report-items' },
+  { name: 'Person', path: '/report-items' },
+  { name: 'Items', path: '/report-items' }
 ]
 </script>
 

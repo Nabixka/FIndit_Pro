@@ -1,6 +1,5 @@
 import { pool } from "../db/config.js";
 import { createToken, hashToken } from "./token.model.js";
-import { getUserModel } from "./user.model.js";
 import jwt from 'jsonwebtoken'
 
 const registerModel = async (uuid, username, email, password, role = 'member', issueTokens = true) => {
@@ -14,7 +13,7 @@ const registerModel = async (uuid, username, email, password, role = 'member', i
             VALUES ($1, $2, $3, $4, $5)`
         , [uuid, username, email, password, role])
 
-        if (!issueTokens) {
+        if(!issueTokens){
             await client.query("COMMIT")
             return { uuid, username, email, role }
         }
@@ -78,7 +77,7 @@ const logoutModel = async (token) => {
 
 const refreshTokenModel = async (token) => {
     const client = await pool.connect()
-    try {
+    try{
         await client.query("BEGIN")
 
         // Hash old Token
@@ -94,21 +93,22 @@ const refreshTokenModel = async (token) => {
         )
         const rows = lockRows.rows[0];
 
-        if (!rows) {
+        if(!rows){
             await client.query("ROLLBACK")
             return { error: "REFRESH_TOKEN_IS_UNKNOWN" }
         }
 
-        if (rows.revoked_at) {
+        if(rows.revoked_at){
             await client.query("ROLLBACK")
             return { error: "REFRESH_TOKEN_REVOKED" }
         }
 
         // Verify Token
-        try {
+        try{
             jwt.verify(token, process.env.REFRESH_SECRET);
-        } catch (err) {
-            if (err.name === "TokenExpiredError") {
+        }
+        catch(err){
+            if(err.name === "TokenExpiredError"){
                 await client.query(
                     `UPDATE refresh_token SET revoked_at = NOW() WHERE id = $1`,
                     [rows.id]
@@ -134,7 +134,7 @@ const refreshTokenModel = async (token) => {
             FOR UPDATE
         `, [rows.user_uuid])
         const user = userResult.rows[0]
-        if (!user || !user.is_active) {
+        if(!user || !user.is_active){
             await client.query(
                 `UPDATE refresh_token SET revoked_at = NOW() WHERE id = $1`,
                 [rows.id]
@@ -164,10 +164,12 @@ const refreshTokenModel = async (token) => {
             access_token: newToken.access_token,
             refresh_token: newToken.refresh_token,
         }
-    } catch (err) {
+    }
+    catch(err){
         await client.query("ROLLBACK")
         throw err
-    } finally {
+    }
+    finally{
         client.release()
     }
 }

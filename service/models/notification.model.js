@@ -5,7 +5,7 @@ const sendMatchSuggestionModel = async (lostUuid, foundUuid, sentBy) => {
     const client = await pool.connect()
     let transactionStarted = false
 
-    try {
+    try{
         await client.query('BEGIN')
         transactionStarted = true
         const reportsResult = await client.query(`
@@ -15,16 +15,16 @@ const sendMatchSuggestionModel = async (lostUuid, foundUuid, sentBy) => {
             FOR SHARE
         `, [lostUuid, foundUuid])
 
-        if (reportsResult.rows.length !== 2) {
+        if(reportsResult.rows.length !== 2){
             throw new Error('REPORT_NOT_FOUND')
         }
 
         const lost = reportsResult.rows.find((report) => report.uuid === lostUuid)
         const found = reportsResult.rows.find((report) => report.uuid === foundUuid)
-        if (!lost || !found || lost.status !== 'lost' || found.status !== 'found') {
+        if(!lost || !found || lost.status !== 'lost' || found.status !== 'found'){
             throw new Error('INVALID_MATCH_PAIR')
         }
-        if (lost.category !== found.category) {
+        if(lost.category !== found.category){
             throw new Error('CATEGORY_MISMATCH')
         }
 
@@ -35,14 +35,15 @@ const sendMatchSuggestionModel = async (lostUuid, foundUuid, sentBy) => {
             WHERE uuid = ANY($1::uuid[])
         `, [recipientUuids])
 
-        if (usersResult.rows.length !== recipientUuids.length) {
+        if(usersResult.rows.length !== recipientUuids.length){
             throw new Error('RECIPIENT_NOT_FOUND')
         }
-        if (usersResult.rows.some((user) => !user.is_active)) {
+        if(usersResult.rows.some((user) => !user.is_active)){
             throw new Error('RECIPIENT_INACTIVE')
         }
 
         const sentNotifications = []
+        // Create or refresh a notification for each report owner
         for (const recipientUuid of recipientUuids) {
             const result = await client.query(`
                 INSERT INTO match_notifications (
@@ -66,10 +67,14 @@ const sendMatchSuggestionModel = async (lostUuid, foundUuid, sentBy) => {
             recipients: usersResult.rows.map(({ uuid, username }) => ({ uuid, username })),
             notifications: sentNotifications,
         }
-    } catch (error) {
-        if (transactionStarted) await client.query('ROLLBACK')
-        throw error
-    } finally {
+    }
+    catch(err){
+        if(transactionStarted){
+            await client.query('ROLLBACK')
+        }
+        throw err
+    }
+    finally{
         client.release()
     }
 }
@@ -123,7 +128,7 @@ const markMatchNotificationReadModel = async (notificationUuid, recipientUuid) =
         RETURNING uuid, is_read
     `, [notificationUuid, recipientUuid])
 
-    if (!result.rows[0]) {
+    if(!result.rows[0]){
         throw new Error('NOTIFICATION_NOT_FOUND')
     }
     return result.rows[0]

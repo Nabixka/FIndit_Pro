@@ -1,8 +1,5 @@
 import { Router } from 'express'
-import {
-    getMyMatchNotificationsController,
-    markMatchNotificationReadController,
-} from '../controller/notification.controller.js'
+import { getMyMatchNotificationsController, markMatchNotificationReadController } from '../controller/notification.controller.js'
 import { verifyTokenMiddleWare } from '../middlewares/token.middlewares.js'
 
 const router = Router()

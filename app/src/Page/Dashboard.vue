@@ -23,8 +23,12 @@ const listButton = ref([
 ])
 
 const filteredReports = computed(() => {
-  if (!Array.isArray(listReport.value)) return []
-  if (activeButton.value === 'Semua') return listReport.value
+  if(!Array.isArray(listReport.value)){
+    return []
+  }
+  if(activeButton.value === 'Semua'){
+    return listReport.value
+  }
 
   return listReport.value.filter(
     (item) => item.category?.toLowerCase() === activeButton.value.toLowerCase()
@@ -34,16 +38,17 @@ const filteredReports = computed(() => {
 const getReport = async () => {
   isLoading.value = true
   errorMessage.value = ''
-  try {
+  try{
     const res = await api('/report-items')
-    if (!Array.isArray(res.data?.data)) {
+    if(!Array.isArray(res.data?.data)){
       throw new Error('Format data laporan dari server tidak valid.')
     }
     listReport.value = res.data.data
-  } catch (err) {
+  } catch(err){
     console.error('Gagal memuat laporan:', err)
     errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
-  } finally {
+  }
+  finally{
     isLoading.value = false
   }
 }

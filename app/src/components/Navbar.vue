@@ -1,11 +1,13 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
+import { useRouter } from 'vue-router'
 import { formatDate } from '../utils'
 import api from '../services/api'
 import { getApiErrorMessage } from '../utils/api-error'
 import { isAuthenticated, userRole } from '../services/auth-state'
 
+const router = useRouter()
 const isMenuOpen = ref(false)
 const notificationsOpen = ref(false)
 const notificationsLoading = ref(false)
@@ -15,55 +17,74 @@ const unreadNotificationCount = computed(
   () => notifications.value.filter((notification) => !notification.is_read).length
 )
 
+// Load Notif
 const loadNotifications = async () => {
-  if (!isAuthenticated.value || userRole.value !== 'member') {
+  if(!isAuthenticated.value || userRole.value !== 'member'){
     notifications.value = []
     return
   }
 
   notificationsLoading.value = true
   notificationsError.value = ''
-  try {
+  try{
     const { data } = await api.get('/notifications')
-    if (!Array.isArray(data?.data)) {
+    if(!Array.isArray(data?.data)){
       throw new Error('Format data notifikasi dari server tidak valid.')
     }
     notifications.value = data.data
-  } catch (error) {
+  }
+  catch(error){
     notificationsError.value = getApiErrorMessage(error, 'Gagal memuat notifikasi.')
-  } finally {
+  }
+  finally{
     notificationsLoading.value = false
   }
 }
 
+// Mark Notif as Read
 const markNotificationRead = async (notification) => {
-  if (notification.is_read) return
-
-  try {
+  if(notification.is_read){
+    return
+  }
+  try{
     await api.patch(`/notifications/${notification.uuid}/read`)
     notification.is_read = true
-  } catch (error) {
+  }
+  catch(error){
     notificationsError.value = getApiErrorMessage(error, 'Gagal memperbarui notifikasi.')
   }
 }
 
+// Toggle Notif
 const toggleNotifications = () => {
   notificationsOpen.value = !notificationsOpen.value
-  if (notificationsOpen.value) loadNotifications()
+  if(notificationsOpen.value){
+    loadNotifications()
+  }
+}
+
+// Open Report Detail from Notif
+const openNotificationReport = async (notification, reportUuid) => {
+  await markNotificationRead(notification)
+  notificationsOpen.value = false
+  await router.push({ path: '/report-items', query: { report: reportUuid } })
 }
 
 watch([isAuthenticated, userRole], loadNotifications, { immediate: true })
 
+// List Nav Items
 const navItems = [
   { name: 'Home', path: '/' },
   { name: 'Lost & Found', path: '/report-items' },
   { name: 'About us', path: '/about' },
 ]
 
+// Toggle Mobile Menu
 const toggleMenu = () => {
   isMenuOpen.value = !isMenuOpen.value
 }
 
+// Close Mobile Menu
 const closeMenu = () => {
   isMenuOpen.value = false
 }
@@ -177,12 +198,20 @@ const closeMenu = () => {
                 {{ formatDate(notification.created_at, 'datetime') }}
               </span>
             </div>
-            <p class="mt-2 text-xs text-slate-600">
+            <button
+              type="button"
+              @click="openNotificationReport(notification, notification.lost.uuid)"
+              class="mt-2 block text-left text-xs text-slate-600 hover:text-[#1B7FA6]"
+            >
               LOST: <strong>{{ notification.lost.report_title }}</strong>
-            </p>
-            <p class="mt-1 text-xs text-slate-600">
+            </button>
+            <button
+              type="button"
+              @click="openNotificationReport(notification, notification.found.uuid)"
+              class="mt-1 block text-left text-xs text-slate-600 hover:text-[#1B7FA6]"
+            >
               FOUND: <strong>{{ notification.found.report_title }}</strong>
-            </p>
+            </button>
             <p class="mt-2 text-[11px] text-slate-500">
               {{ notification.lost.location }} · {{ notification.found.location }}
             </p>

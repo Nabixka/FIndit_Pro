@@ -34,7 +34,9 @@ const isLocating = ref(false)
 const distanceError = ref('')
 const distanceKm = ref(null)
 const distanceLabel = computed(() => {
-  if (distanceKm.value === null) return ''
+  if(distanceKm.value === null){
+    return ''
+  }
   return distanceKm.value < 1
     ? `${Math.round(distanceKm.value * 1000)} m`
     : `${distanceKm.value.toFixed(2)} km`
@@ -43,26 +45,26 @@ let map
 let marker
 
 const getPosition = () => {
-  if (
+  if(
     props.latitude === null ||
     props.latitude === '' ||
     props.longitude === null ||
     props.longitude === ''
-  ) {
+  ){
     return null
   }
 
   const latitude = Number(props.latitude)
   const longitude = Number(props.longitude)
 
-  if (
+  if(
     !Number.isFinite(latitude) ||
     !Number.isFinite(longitude) ||
     latitude < -90 ||
     latitude > 90 ||
     longitude < -180 ||
     longitude > 180
-  ) {
+  ){
     return null
   }
 
@@ -75,12 +77,13 @@ const selectPosition = (latitude, longitude, location) => {
   emit('select', { latitude, longitude, location })
 }
 
+// Search for a place or coordinates
 const searchLocation = async () => {
   const query = searchQuery.value.trim()
   searchError.value = ''
   searchResults.value = []
 
-  if (!query) {
+  if(!query){
     searchError.value = 'Masukkan nama tempat atau koordinat terlebih dahulu.'
     return
   }
@@ -88,10 +91,10 @@ const searchLocation = async () => {
   const coordinateMatch = query.match(
     /^\s*([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)\s*$/
   )
-  if (coordinateMatch) {
+  if(coordinateMatch){
     const latitude = Number(coordinateMatch[1])
     const longitude = Number(coordinateMatch[2])
-    if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+    if(latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180){
       searchError.value = 'Koordinat harus berada dalam rentang latitude -90–90 dan longitude -180–180.'
       return
     }
@@ -101,9 +104,9 @@ const searchLocation = async () => {
   }
 
   isSearching.value = true
-  try {
+  try{
     const wait = Math.max(0, 1000 - (Date.now() - lastGeocodingRequestAt))
-    if (wait > 0) {
+    if(wait > 0){
       await new Promise((resolve) => setTimeout(resolve, wait))
     }
     lastGeocodingRequestAt = Date.now()
@@ -117,19 +120,21 @@ const searchLocation = async () => {
     const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
       headers: { Accept: 'application/json' },
     })
-    if (!response.ok) {
+    if(!response.ok){
       throw new Error('Layanan pencarian lokasi sedang tidak tersedia.')
     }
 
     const results = await response.json()
     searchResults.value = results
-    if (results.length === 0) {
+    if(results.length === 0){
       searchError.value = 'Lokasi tidak ditemukan. Coba gunakan kata kunci lain.'
     }
-  } catch (error) {
+  }
+  catch(error){
     searchError.value =
       error instanceof Error ? error.message : 'Pencarian lokasi gagal. Silakan coba lagi.'
-  } finally {
+  }
+  finally{
     isSearching.value = false
   }
 }
@@ -137,14 +142,14 @@ const searchLocation = async () => {
 const chooseSearchResult = (result) => {
   const latitude = Number(result.lat)
   const longitude = Number(result.lon)
-  if (
+  if(
     !Number.isFinite(latitude) ||
     !Number.isFinite(longitude) ||
     latitude < -90 ||
     latitude > 90 ||
     longitude < -180 ||
     longitude > 180
-  ) {
+  ){
     searchError.value = 'Hasil pencarian memiliki koordinat yang tidak valid.'
     return
   }
@@ -154,15 +159,17 @@ const chooseSearchResult = (result) => {
   selectPosition(latitude, longitude, result.display_name)
 }
 
+// Calculate the distance from the current position
 const calculateDistance = (latitude1, longitude1, latitude2, longitude2) => {
   const toRadians = (degrees) => (degrees * Math.PI) / 180
   const latitudeDelta = toRadians(latitude2 - latitude1)
   const longitudeDelta = toRadians(longitude2 - longitude1)
-  const haversine = Math.min(1,
+  const haversine = Math.min(
+    1,
     Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(toRadians(latitude1)) *
-      Math.cos(toRadians(latitude2)) *
-      Math.sin(longitudeDelta / 2) ** 2
+      Math.cos(toRadians(latitude1)) *
+        Math.cos(toRadians(latitude2)) *
+        Math.sin(longitudeDelta / 2) ** 2
   )
 
   return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine))
@@ -172,7 +179,7 @@ const showDistanceFromMe = () => {
   distanceError.value = ''
   distanceKm.value = null
 
-  if (!navigator.geolocation) {
+  if(!navigator.geolocation){
     distanceError.value = 'Browser ini tidak mendukung akses lokasi.'
     return
   }
@@ -181,9 +188,10 @@ const showDistanceFromMe = () => {
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
       const reportPosition = getPosition()
-      if (!reportPosition) {
+      if(!reportPosition){
         distanceError.value = 'Koordinat laporan tidak tersedia.'
-      } else {
+      }
+      else{
         distanceKm.value = calculateDistance(
           coords.latitude,
           coords.longitude,
@@ -211,18 +219,21 @@ const showDistanceFromMe = () => {
 }
 
 const syncMarker = () => {
-  if (!map) return
+  if(!map){
+    return
+  }
 
   const position = getPosition()
-  if (!position) {
+  if(!position){
     marker?.remove()
     marker = null
     return
   }
 
-  if (marker) {
+  if(marker){
     marker.setLatLng(position)
-  } else {
+  }
+  else{
     marker = L.circleMarker(position, {
       radius: 9,
       color: '#1B7FA6',
@@ -247,7 +258,9 @@ onMounted(() => {
   }).addTo(map)
 
   map.on('click', (event) => {
-    if (!props.selectable) return
+    if(!props.selectable){
+      return
+    }
 
     emit('select', {
       latitude: event.latlng.lat,

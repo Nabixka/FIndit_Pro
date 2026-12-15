@@ -40,24 +40,30 @@ const statusOptions = [
 ]
 
 const toDateTimeLocal = (value) => {
-  if (!value) return ''
+  if(!value){
+    return ''
+  }
 
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
+  if(Number.isNaN(date.getTime())){
+    return ''
+  }
 
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
   return localDate.toISOString().slice(0, 16)
 }
 
 const loadReport = async () => {
-  if (!isEditing.value) return
+  if(!isEditing.value){
+    return
+  }
 
   isLoadingReport.value = true
   loadErrorMessage.value = ''
-  try {
+  try{
     const { data } = await api.get(`/report-items/${encodeURIComponent(route.params.uuid)}`)
     const report = data?.data
-    if (!report) {
+    if(!report){
       throw new Error('Data laporan tidak ditemukan.')
     }
 
@@ -73,16 +79,17 @@ const loadReport = async () => {
     form.reward = report.reward ?? ''
     form.items_time = toDateTimeLocal(report.items_time)
     existingImageUrl.value = report.items_image ? `${baseUrl}${report.items_image}` : ''
-  } catch (error) {
+  } catch(error){
     loadErrorMessage.value = getApiErrorMessage(error, 'Gagal memuat laporan untuk diedit.')
-  } finally {
+  }
+  finally{
     isLoadingReport.value = false
   }
 }
 
 const handleImageChange = (event) => {
   const file = event.target.files?.[0] || null
-  if (imagePreview.value) {
+  if(imagePreview.value){
     URL.revokeObjectURL(imagePreview.value)
   }
 
@@ -91,7 +98,7 @@ const handleImageChange = (event) => {
 }
 
 const clearImage = () => {
-  if (imagePreview.value) {
+  if(imagePreview.value){
     URL.revokeObjectURL(imagePreview.value)
   }
   form.items_image = null
@@ -101,7 +108,7 @@ const clearImage = () => {
 const handleLocationSelect = ({ latitude, longitude, location }) => {
   form.latitude = latitude
   form.longitude = longitude
-  if (location) {
+  if(location){
     form.location = location
   }
 }
@@ -110,19 +117,19 @@ const handleSubmit = async () => {
   errorMessage.value = ''
   successMessage.value = ''
 
-  if (
+  if(
     !form.report_title.trim() ||
     !form.location.trim() ||
     !form.items_time ||
     form.latitude === null ||
     form.longitude === null
-  ) {
+  ){
     errorMessage.value = 'Judul laporan, lokasi, titik peta, dan waktu kejadian wajib diisi.'
     return
   }
 
   isSubmitting.value = true
-  try {
+  try{
     const payload = new FormData()
     payload.append('report_title', form.report_title.trim())
     payload.append('report_description', form.report_description.trim())
@@ -134,7 +141,7 @@ const handleSubmit = async () => {
     payload.append('reward', form.reward.trim())
     payload.append('items_time', new Date(form.items_time).toISOString())
 
-    if (form.items_image) {
+    if(form.items_image){
       payload.append('items_image', form.items_image)
     }
 
@@ -143,26 +150,28 @@ const handleSubmit = async () => {
         'Content-Type': 'multipart/form-data',
       },
     }
-    if (isEditing.value) {
+    if(isEditing.value){
       await api.put(`/report-items/${encodeURIComponent(route.params.uuid)}`, payload, config)
-    } else {
+    }
+    else{
       await api.post('/report-items', payload, config)
     }
 
     successMessage.value = isEditing.value ? 'Laporan berhasil diperbarui!' : 'Laporan berhasil dikirim!'
     router.push(isEditing.value ? returnPath.value : '/report-items')
-  } catch (err) {
+  } catch(err){
     errorMessage.value = getApiErrorMessage(
       err,
       'Gagal mengirim laporan. Periksa kembali data Anda.'
     )
-  } finally {
+  }
+  finally{
     isSubmitting.value = false
   }
 }
 
 onBeforeUnmount(() => {
-  if (imagePreview.value) {
+  if(imagePreview.value){
     URL.revokeObjectURL(imagePreview.value)
   }
 })

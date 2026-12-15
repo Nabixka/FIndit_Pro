@@ -20,7 +20,7 @@ const registerService = async (username, email, password, role = 'member', issue
         issueTokens
     )
 
-    if (!issueTokens) {
+    if(!issueTokens){
         return register
     }
 

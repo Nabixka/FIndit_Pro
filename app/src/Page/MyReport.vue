@@ -23,16 +23,17 @@ const statuses = ['All', 'Lost', 'Found']
 const getReport = async () => {
   isLoading.value = true
   errorMessage.value = ''
-  try {
+  try{
     const res = await api('/report-items/user')
-    if (!Array.isArray(res.data?.data)) {
+    if(!Array.isArray(res.data?.data)){
       throw new Error('Format data laporan dari server tidak valid.')
     }
     listReport.value = res.data.data
-  } catch (err) {
+  } catch(err){
     console.error('Gagal memuat laporan:', err)
     errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
-  } finally {
+  }
+  finally{
     isLoading.value = false
   }
 }
@@ -46,7 +47,9 @@ const stats = computed(() => {
 })
 
 const filteredReports = computed(() => {
-  if (activeStatus.value === 'All') return listReport.value
+  if(activeStatus.value === 'All'){
+    return listReport.value
+  }
   return listReport.value.filter(
     (item) => item.status.toLowerCase() === activeStatus.value.toLowerCase()
   )
@@ -59,13 +62,14 @@ const toggleStatus = (report) => {
 const deleteReport = async (uuid) => {
   isLoading.value = true
   errorMessage.value = ''
-  try {
+  try{
     const res = await api.delete(`/report-items/${uuid}`)
     getReport()
-  } catch (err) {
+  } catch(err){
     console.error('Gagal memuat laporan:', err)
     errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
-  } finally {
+  }
+  finally{
     isLoading.value = false
   }
 }

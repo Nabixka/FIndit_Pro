@@ -9,9 +9,11 @@ let isDown     = false
 // Post notif to discord channel
 async function postToDiscord(payload){
     const webHookUrl =  process.env.DISCORD_WEBHOOK_URL
-    if(!webHookUrl) return 
+    if(!webHookUrl){
+        return
+    }
 
-    try {
+    try{
         const res = await fetch(webHookUrl, {
             method  : "POST",
             headers : { "Content-Type": "application/json" },
@@ -30,7 +32,9 @@ async function postToDiscord(payload){
 // FUnction if db down
 async function notifyHealthDown(err){
     const now = Date.now()
-    if(now - lastAlert < cooldown) return
+    if(now - lastAlert < cooldown){
+        return
+    }
 
     lastAlert = now
     const alertMessage = String(err.message || "Connection Error").slice(0, 900)

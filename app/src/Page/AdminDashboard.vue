@@ -56,15 +56,21 @@ const filteredReports = computed(() => {
 
 const filteredMembers = computed(() => {
   const query = memberSearch.value.trim().toLowerCase()
-  if (!query) return members.value
+  if(!query){
+    return members.value
+  }
   return members.value.filter((member) =>
     [member.username, member.email].some((value) => value?.toLowerCase().includes(query))
   )
 })
 
 const getImageSrc = (imagePath) => {
-  if (!imagePath) return '/src/assets/vite.svg'
-  if (/^https?:\/\//i.test(imagePath)) return imagePath
+  if(!imagePath){
+    return '/src/assets/vite.svg'
+  }
+  if(/^https?:\/\//i.test(imagePath)) {
+    return imagePath
+  }
   return `${baseUrl.replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
 }
 
@@ -80,41 +86,47 @@ const loadSection = async () => {
   loading.value = true
   errorMessage.value = ''
   successMessage.value = ''
-  try {
-    if (activeSection.value === 'overview') {
+  // Load the selected admin section
+  try{
+    if(activeSection.value === 'overview'){
       const [overviewResponse, reportsResponse] = await Promise.all([
         api.get('/admin/overview'),
         api.get('/admin/reports'),
       ])
       const overviewData = overviewResponse.data?.data
       const reportData = reportsResponse.data?.data
-      if (!overviewData || typeof overviewData !== 'object' || !Array.isArray(reportData)) {
+      if(!overviewData || typeof overviewData !== 'object' || !Array.isArray(reportData)){
         throw new Error('Format data dashboard dari server tidak valid.')
       }
       overview.value = overviewData
       recentReports.value = reportData.slice(0, 5)
-    } else if (activeSection.value === 'reports') {
+    }
+    else if(activeSection.value === 'reports'){
       const { data } = await api.get('/admin/reports')
-      if (!Array.isArray(data?.data)) {
+      if(!Array.isArray(data?.data)){
         throw new Error('Format data laporan dari server tidak valid.')
       }
       reports.value = data.data
-    } else if (activeSection.value === 'members') {
+    }
+    else if(activeSection.value === 'members'){
       const { data } = await api.get('/admin/members')
-      if (!Array.isArray(data?.data)) {
+      if(!Array.isArray(data?.data)){
         throw new Error('Format data member dari server tidak valid.')
       }
       members.value = data.data
-    } else if (activeSection.value === 'matches') {
+    }
+    else if(activeSection.value === 'matches'){
       const { data } = await api.get('/admin/matches')
-      if (!Array.isArray(data?.data)) {
+      if(!Array.isArray(data?.data)){
         throw new Error('Format data hasil matching dari server tidak valid.')
       }
       matches.value = data.data
     }
-  } catch (error) {
+  }
+  catch(error){
     errorMessage.value = getApiErrorMessage(error, `Gagal memuat ${sectionTitle.value.toLowerCase()}.`)
-  } finally {
+  }
+  finally{
     loading.value = false
   }
 }
@@ -124,22 +136,25 @@ const sendMatchToUsers = async (match) => {
   actionId.value = `match:${key}`
   errorMessage.value = ''
   successMessage.value = ''
-  try {
+  // Send the suggested pair to both report owners
+  try{
     const { data } = await api.post('/admin/matches/send', {
       lost_uuid: match.lost.uuid,
       found_uuid: match.found.uuid,
     })
     const count = data?.data?.recipient_count
-    if (!Number.isInteger(count) || count < 1) {
+    if(!Number.isInteger(count) || count < 1){
       throw new Error('Format respons pengiriman matching dari server tidak valid.')
     }
-    if (!sentMatchKeys.value.includes(key)) {
+    if(!sentMatchKeys.value.includes(key)){
       sentMatchKeys.value = [...sentMatchKeys.value, key]
     }
     successMessage.value = `Saran matching dikirim ke ${count} pengguna terkait.`
-  } catch (error) {
+  }
+  catch(error){
     errorMessage.value = getApiErrorMessage(error, 'Gagal mengirim saran matching.')
-  } finally {
+  }
+  finally{
     actionId.value = ''
   }
 }
@@ -148,14 +163,16 @@ const updateReportStatus = async (report) => {
   actionId.value = report.uuid
   errorMessage.value = ''
   successMessage.value = ''
-  try {
+  try{
     const status = report.status === 'lost' ? 'found' : 'lost'
     await api.patch(`/admin/reports/${report.uuid}/status`, { status })
     report.status = status
     successMessage.value = 'Status laporan berhasil diperbarui.'
-  } catch (error) {
+  }
+  catch(error){
     errorMessage.value = getApiErrorMessage(error, 'Gagal memperbarui status laporan.')
-  } finally {
+  }
+  finally{
     actionId.value = ''
   }
 }
@@ -165,30 +182,32 @@ const editReport = (uuid) => {
 }
 
 const deleteReport = async (report) => {
-  if (
+  if(
     !window.confirm(
       `Hapus laporan "${report.report_title}"? Tindakan ini tidak dapat dibatalkan.`
     )
-  ) {
+  ){
     return
   }
 
   actionId.value = report.uuid
   errorMessage.value = ''
   successMessage.value = ''
-  try {
+  try{
     await api.delete(`/admin/reports/${report.uuid}`)
     reports.value = reports.value.filter((item) => item.uuid !== report.uuid)
     recentReports.value = recentReports.value.filter((item) => item.uuid !== report.uuid)
-    if (overview.value) {
+    if(overview.value){
       overview.value.total_reports = Math.max(0, Number(overview.value.total_reports) - 1)
       const statusKey = report.status === 'lost' ? 'lost_reports' : 'found_reports'
       overview.value[statusKey] = Math.max(0, Number(overview.value[statusKey]) - 1)
     }
     successMessage.value = 'Laporan berhasil dihapus.'
-  } catch (error) {
+  }
+  catch(error){
     errorMessage.value = getApiErrorMessage(error, 'Gagal menghapus laporan.')
-  } finally {
+  }
+  finally{
     actionId.value = ''
   }
 }
@@ -197,11 +216,11 @@ const updateMemberStatus = async (member) => {
   actionId.value = member.uuid
   errorMessage.value = ''
   successMessage.value = ''
-  try {
+  try{
     const isActive = !member.is_active
     const { data } = await api.patch(`/admin/members/${member.uuid}/status`, { is_active: isActive })
     member.is_active = data?.data?.is_active ?? isActive
-    if (overview.value) {
+    if(overview.value){
       overview.value.active_members = Math.max(
         0,
         Number(overview.value.active_members) + (isActive ? 1 : -1)
@@ -212,9 +231,11 @@ const updateMemberStatus = async (member) => {
       )
     }
     successMessage.value = `Akun ${member.username} berhasil ${isActive ? 'diaktifkan' : 'dinonaktifkan'}.`
-  } catch (error) {
+  }
+  catch(error){
     errorMessage.value = getApiErrorMessage(error, 'Gagal memperbarui status akun.')
-  } finally {
+  }
+  finally{
     actionId.value = ''
   }
 }
@@ -223,15 +244,17 @@ const createAdmin = async () => {
   actionId.value = 'create-admin'
   errorMessage.value = ''
   successMessage.value = ''
-  try {
+  try{
     await api.post('/admin/register', adminForm)
     adminForm.username = ''
     adminForm.email = ''
     adminForm.password = ''
     successMessage.value = 'Akun admin berhasil dibuat.'
-  } catch (error) {
+  }
+  catch(error){
     errorMessage.value = getApiErrorMessage(error, 'Gagal membuat akun admin.')
-  } finally {
+  }
+  finally{
     actionId.value = ''
   }
 }

@@ -5,12 +5,16 @@ export function formatDate(
   locale = 'id-ID',
   timeZone = 'Asia/Jakarta'
 ) {
-  if (!input) return '-';
+  if(!input){
+    return '-';
+  }
 
   const date = input instanceof Date ? input : new Date(input);
-  if (Number.isNaN(date.getTime())) return '-';
+  if(Number.isNaN(date.getTime())){
+    return '-';
+  }
 
-  if (preset === 'isoDate') {
+  if(preset === 'isoDate'){
     return new Intl.DateTimeFormat('en-CA', {
       timeZone,
       year: 'numeric',
