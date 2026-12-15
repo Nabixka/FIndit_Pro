@@ -5,6 +5,7 @@ import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
 import authRouter from './routers/auth.router.js'
 import itemsRouter from './routers/items.router.js'
+import adminRouter from './routers/admin.router.js'
 import { checkHealth, cronJob } from './check-health.js'
 
 const app   = express()
@@ -31,6 +32,9 @@ app.use('/auth', authRouter)
 
 // Report/Item
 app.use('/report-items', itemsRouter)
+
+// Admin
+app.use('/admin', adminRouter)
 
 // Uploads
 app.use('/uploads', express.static('uploads'))

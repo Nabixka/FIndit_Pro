@@ -21,8 +21,33 @@ async function migrate(){
                 email      VARCHAR(255)  NOT NULL UNIQUE,
                 username   VARCHAR(100)  NOT NULL UNIQUE,
                 password   TEXT          NOT NULL,
+                role       VARCHAR(20)   NOT NULL DEFAULT 'member'
+                                      CHECK (role IN ('member', 'admin')),
+                is_active  BOOLEAN       NOT NULL DEFAULT TRUE,
                 created_at TIMESTAMPTZ   NOT NULL DEFAULT NOW()
             )
+        `)
+
+        await pool.query(`
+            ALTER TABLE users
+            ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'member',
+            ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE
+        `)
+
+        await pool.query(`
+            DO $$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1
+                    FROM pg_constraint
+                    WHERE conname = 'users_role_check'
+                      AND conrelid = 'users'::regclass
+                ) THEN
+                    ALTER TABLE users
+                    ADD CONSTRAINT users_role_check CHECK (role IN ('member', 'admin'));
+                END IF;
+            END;
+            $$
         `)
 
         await pool.query(`

@@ -1,0 +1,634 @@
+<script setup>
+import { Icon } from '@iconify/vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { formatDate } from '../utils'
+import api from '../services/api'
+import { getApiErrorMessage } from '../utils/api-error'
+
+const route = useRoute()
+const router = useRouter()
+const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
+
+const activeSection = computed(() => route.path.split('/')[2] || 'overview')
+const loading = ref(false)
+const actionId = ref('')
+const errorMessage = ref('')
+const successMessage = ref('')
+const overview = ref(null)
+const recentReports = ref([])
+const reports = ref([])
+const members = ref([])
+const reportSearch = ref('')
+const reportStatus = ref('all')
+const reportCategory = ref('all')
+const memberSearch = ref('')
+const adminForm = reactive({ username: '', email: '', password: '' })
+
+const sections = [
+  { key: 'overview', label: 'Overview', path: '/admin', icon: 'akar-icons:dashboard' },
+  { key: 'reports', label: 'Reports', path: '/admin/reports', icon: 'akar-icons:file' },
+  { key: 'members', label: 'Members', path: '/admin/members', icon: 'akar-icons:people-group' },
+  { key: 'admins', label: 'Add Admin', path: '/admin/admins', icon: 'akar-icons:person-add' },
+]
+
+const sectionTitle = computed(
+  () => sections.find((section) => section.key === activeSection.value)?.label ?? 'Admin'
+)
+
+const filteredReports = computed(() => {
+  const query = reportSearch.value.trim().toLowerCase()
+  return reports.value.filter((report) => {
+    const matchesSearch =
+      !query ||
+      [report.report_title, report.location, report.reporter_name].some((value) =>
+        value?.toLowerCase().includes(query)
+      )
+    const matchesStatus = reportStatus.value === 'all' || report.status === reportStatus.value
+    const matchesCategory =
+      reportCategory.value === 'all' || report.category === reportCategory.value
+    return matchesSearch && matchesStatus && matchesCategory
+  })
+})
+
+const filteredMembers = computed(() => {
+  const query = memberSearch.value.trim().toLowerCase()
+  if (!query) return members.value
+  return members.value.filter((member) =>
+    [member.username, member.email].some((value) => value?.toLowerCase().includes(query))
+  )
+})
+
+const getImageSrc = (imagePath) => {
+  if (!imagePath) return '/src/assets/vite.svg'
+  if (/^https?:\/\//i.test(imagePath)) return imagePath
+  return `${baseUrl.replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
+}
+
+const loadSection = async () => {
+  loading.value = true
+  errorMessage.value = ''
+  successMessage.value = ''
+  try {
+    if (activeSection.value === 'overview') {
+      const [overviewResponse, reportsResponse] = await Promise.all([
+        api.get('/admin/overview'),
+        api.get('/admin/reports'),
+      ])
+      const overviewData = overviewResponse.data?.data
+      const reportData = reportsResponse.data?.data
+      if (!overviewData || typeof overviewData !== 'object' || !Array.isArray(reportData)) {
+        throw new Error('Format data dashboard dari server tidak valid.')
+      }
+      overview.value = overviewData
+      recentReports.value = reportData.slice(0, 5)
+    } else if (activeSection.value === 'reports') {
+      const { data } = await api.get('/admin/reports')
+      if (!Array.isArray(data?.data)) {
+        throw new Error('Format data laporan dari server tidak valid.')
+      }
+      reports.value = data.data
+    } else if (activeSection.value === 'members') {
+      const { data } = await api.get('/admin/members')
+      if (!Array.isArray(data?.data)) {
+        throw new Error('Format data member dari server tidak valid.')
+      }
+      members.value = data.data
+    }
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error, `Gagal memuat ${sectionTitle.value.toLowerCase()}.`)
+  } finally {
+    loading.value = false
+  }
+}
+
+const updateReportStatus = async (report) => {
+  actionId.value = report.uuid
+  errorMessage.value = ''
+  successMessage.value = ''
+  try {
+    const status = report.status === 'lost' ? 'found' : 'lost'
+    await api.patch(`/admin/reports/${report.uuid}/status`, { status })
+    report.status = status
+    successMessage.value = 'Status laporan berhasil diperbarui.'
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error, 'Gagal memperbarui status laporan.')
+  } finally {
+    actionId.value = ''
+  }
+}
+
+const editReport = (uuid) => {
+  router.push(`/admin/reports/${uuid}/edit`)
+}
+
+const deleteReport = async (report) => {
+  if (
+    !window.confirm(
+      `Hapus laporan "${report.report_title}"? Tindakan ini tidak dapat dibatalkan.`
+    )
+  ) {
+    return
+  }
+
+  actionId.value = report.uuid
+  errorMessage.value = ''
+  successMessage.value = ''
+  try {
+    await api.delete(`/admin/reports/${report.uuid}`)
+    reports.value = reports.value.filter((item) => item.uuid !== report.uuid)
+    recentReports.value = recentReports.value.filter((item) => item.uuid !== report.uuid)
+    if (overview.value) {
+      overview.value.total_reports = Math.max(0, Number(overview.value.total_reports) - 1)
+      const statusKey = report.status === 'lost' ? 'lost_reports' : 'found_reports'
+      overview.value[statusKey] = Math.max(0, Number(overview.value[statusKey]) - 1)
+    }
+    successMessage.value = 'Laporan berhasil dihapus.'
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error, 'Gagal menghapus laporan.')
+  } finally {
+    actionId.value = ''
+  }
+}
+
+const updateMemberStatus = async (member) => {
+  actionId.value = member.uuid
+  errorMessage.value = ''
+  successMessage.value = ''
+  try {
+    const isActive = !member.is_active
+    const { data } = await api.patch(`/admin/members/${member.uuid}/status`, { is_active: isActive })
+    member.is_active = data?.data?.is_active ?? isActive
+    if (overview.value) {
+      overview.value.active_members = Math.max(
+        0,
+        Number(overview.value.active_members) + (isActive ? 1 : -1)
+      )
+      overview.value.inactive_members = Math.max(
+        0,
+        Number(overview.value.inactive_members) + (isActive ? -1 : 1)
+      )
+    }
+    successMessage.value = `Akun ${member.username} berhasil ${isActive ? 'diaktifkan' : 'dinonaktifkan'}.`
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error, 'Gagal memperbarui status akun.')
+  } finally {
+    actionId.value = ''
+  }
+}
+
+const createAdmin = async () => {
+  actionId.value = 'create-admin'
+  errorMessage.value = ''
+  successMessage.value = ''
+  try {
+    await api.post('/admin/register', adminForm)
+    adminForm.username = ''
+    adminForm.email = ''
+    adminForm.password = ''
+    successMessage.value = 'Akun admin berhasil dibuat.'
+  } catch (error) {
+    errorMessage.value = getApiErrorMessage(error, 'Gagal membuat akun admin.')
+  } finally {
+    actionId.value = ''
+  }
+}
+
+watch(() => route.path, loadSection)
+onMounted(loadSection)
+</script>
+
+<template>
+  <main class="w-full min-h-screen pt-20 pb-14 px-4 sm:px-8 lg:px-12 bg-[#F7FBFD] text-slate-800">
+    <div class="max-w-7xl mx-auto flex flex-col gap-7">
+      <!-- Header Banner -->
+      <header
+        class="bg-white rounded-3xl p-6 sm:p-8 border border-[#60C1E5]/35 border-t-4 border-t-[#EDDA5E] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-5"
+      >
+        <div class="flex flex-col gap-1.5">
+          <span
+            class="inline-flex items-center gap-2 w-fit px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#60C1E5]/15 text-[#1B7FA6] border border-[#60C1E5]/35"
+          >
+            FindIt Administration
+          </span>
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1E3A4C]">
+            Admin <span class="text-[#D4B82A]">Dashboard</span>
+          </h1>
+          <p class="max-w-xl text-sm text-slate-600">
+            Pantau laporan, kelola akun member, dan jaga informasi FindIt tetap akurat.
+          </p>
+        </div>
+
+        <div
+          class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-[#F7FBFD] px-4 py-3 self-start sm:self-auto"
+        >
+          <span
+            class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EDDA5E] text-[#1E3A4C] shrink-0"
+          >
+            <Icon icon="akar-icons:shield" class="text-xl" />
+          </span>
+          <div>
+            <p class="text-xs text-slate-500 font-medium">Signed in as</p>
+            <p class="text-sm font-extrabold text-[#1E3A4C]">Administrator</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- Section Tabs -->
+      <nav
+        aria-label="Admin sections"
+        class="flex flex-wrap gap-2 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-xs"
+      >
+        <router-link
+          v-for="section in sections"
+          :key="section.key"
+          :to="section.path"
+          class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition"
+          :class="
+            activeSection === section.key
+              ? 'bg-[#60C1E5] text-white shadow-xs'
+              : 'text-slate-600 hover:bg-[#EDDA5E]/20 hover:text-[#1E3A4C]'
+          "
+        >
+          <Icon :icon="section.icon" class="text-base" />
+          <span>{{ section.label }}</span>
+        </router-link>
+      </nav>
+
+      <!-- Alert Banners -->
+      <div
+        v-if="errorMessage"
+        role="alert"
+        class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-sm font-medium text-rose-700 flex items-center gap-2.5"
+      >
+        <Icon icon="akar-icons:circle-alert" class="text-lg shrink-0" />
+        <span>{{ errorMessage }}</span>
+      </div>
+
+      <div
+        v-if="successMessage"
+        role="status"
+        class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-medium text-emerald-700 flex items-center gap-2.5"
+      >
+        <Icon icon="akar-icons:circle-check" class="text-lg shrink-0" />
+        <span>{{ successMessage }}</span>
+      </div>
+
+      <!-- Skeleton Loading State -->
+      <div v-if="loading" role="status" class="flex flex-col gap-5" aria-label="Memuat data">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div
+            v-for="n in 4"
+            :key="n"
+            class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs animate-pulse flex flex-col gap-3"
+          >
+            <div class="h-3.5 w-24 rounded bg-slate-200" />
+            <div class="h-8 w-16 rounded bg-[#60C1E5]/20" />
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs animate-pulse flex flex-col gap-3">
+          <div class="h-4 w-40 rounded bg-slate-200" />
+          <div class="h-12 w-full rounded-xl bg-slate-100" />
+          <div class="h-12 w-full rounded-xl bg-slate-100" />
+        </div>
+      </div>
+
+      <!-- OVERVIEW SECTION -->
+      <template v-else-if="activeSection === 'overview'">
+        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total reports</p>
+              <span class="w-8 h-8 rounded-lg bg-[#60C1E5]/15 text-[#1B7FA6] flex items-center justify-center">
+                <Icon icon="akar-icons:file" />
+              </span>
+            </div>
+            <p class="mt-3 text-3xl font-extrabold text-[#1E3A4C]">{{ overview?.total_reports ?? 0 }}</p>
+          </article>
+
+          <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Lost reports</p>
+              <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center">
+                <Icon icon="akar-icons:search" />
+              </span>
+            </div>
+            <p class="mt-3 text-3xl font-extrabold text-rose-500">{{ overview?.lost_reports ?? 0 }}</p>
+          </article>
+
+          <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Found reports</p>
+              <span class="w-8 h-8 rounded-lg bg-[#60C1E5]/15 text-[#1B7FA6] flex items-center justify-center">
+                <Icon icon="akar-icons:check" />
+              </span>
+            </div>
+            <p class="mt-3 text-3xl font-extrabold text-[#1B7FA6]">{{ overview?.found_reports ?? 0 }}</p>
+          </article>
+
+          <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Active members</p>
+              <span class="w-8 h-8 rounded-lg bg-[#EDDA5E]/35 text-[#1E3A4C] flex items-center justify-center">
+                <Icon icon="akar-icons:people-group" />
+              </span>
+            </div>
+            <p class="mt-3 text-3xl font-extrabold text-[#1E3A4C]">{{ overview?.active_members ?? 0 }}</p>
+            <p class="mt-1 text-xs text-slate-500">
+              {{ overview?.inactive_members ?? 0 }} akun nonaktif · {{ overview?.active_admins ?? 0 }} admin
+            </p>
+          </article>
+        </section>
+
+        <section class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+          <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+            <div>
+              <h2 class="font-extrabold text-[#1E3A4C]">Laporan terbaru</h2>
+              <p class="text-xs text-slate-500">Lima laporan yang terakhir dibuat</p>
+            </div>
+            <router-link
+              to="/admin/reports"
+              class="text-xs font-bold text-[#1B7FA6] hover:underline"
+            >
+              Semua laporan
+            </router-link>
+          </div>
+
+          <div v-if="recentReports.length" class="divide-y divide-slate-100">
+            <div
+              v-for="report in recentReports"
+              :key="report.uuid"
+              class="flex items-center gap-3.5 px-5 py-3.5 hover:bg-[#F7FBFD] transition"
+            >
+              <img
+                :src="getImageSrc(report.items_image)"
+                :alt="report.report_title"
+                class="h-12 w-16 shrink-0 rounded-xl object-cover border border-slate-200/70 bg-[#60C1E5]/10"
+              />
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-bold text-[#1E3A4C]">{{ report.report_title }}</p>
+                <p class="truncate text-xs text-slate-500">
+                  {{ report.reporter_name }} · {{ report.location }}
+                </p>
+              </div>
+              <span
+                class="rounded-full px-3 py-1 text-[10px] font-bold uppercase shrink-0"
+                :class="
+                  report.status === 'lost'
+                    ? 'bg-rose-100 text-rose-700'
+                    : 'bg-[#EDDA5E] text-slate-900'
+                "
+              >
+                {{ report.status }}
+              </span>
+            </div>
+          </div>
+
+          <p v-else class="px-5 py-10 text-center text-sm text-slate-500">Belum ada laporan.</p>
+        </section>
+      </template>
+
+      <!-- REPORTS SECTION -->
+      <section v-else-if="activeSection === 'reports'" class="flex flex-col gap-5">
+        <div class="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs lg:flex-row lg:items-center">
+          <div class="relative flex-1 min-w-48">
+            <Icon
+              icon="akar-icons:search"
+              class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base"
+            />
+            <input
+              v-model="reportSearch"
+              type="search"
+              placeholder="Cari judul, lokasi, atau pelapor..."
+              class="w-full rounded-xl border border-slate-200 bg-[#F7FBFD] pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[#60C1E5] transition"
+            />
+          </div>
+
+          <select
+            v-model="reportStatus"
+            class="rounded-xl border border-slate-200 bg-[#F7FBFD] px-4 py-2.5 text-sm font-medium text-slate-700 outline-none focus:border-[#60C1E5] cursor-pointer"
+          >
+            <option value="all">Semua status</option>
+            <option value="lost">LOST</option>
+            <option value="found">FOUND</option>
+          </select>
+
+          <select
+            v-model="reportCategory"
+            class="rounded-xl border border-slate-200 bg-[#F7FBFD] px-4 py-2.5 text-sm font-medium text-slate-700 outline-none focus:border-[#60C1E5] cursor-pointer"
+          >
+            <option value="all">Semua kategori</option>
+            <option value="animal">ANIMAL</option>
+            <option value="person">PERSON</option>
+            <option value="items">ITEMS</option>
+            <option value="other">OTHER</option>
+          </select>
+
+          <span class="text-xs font-semibold text-slate-500 shrink-0 px-1">
+            {{ filteredReports.length }} laporan
+          </span>
+        </div>
+
+        <div v-if="filteredReports.length" class="grid gap-4 lg:grid-cols-2">
+          <article
+            v-for="report in filteredReports"
+            :key="report.uuid"
+            class="rounded-2xl border border-slate-200/80 hover:border-[#60C1E5] bg-white p-4 shadow-xs hover:shadow-md transition flex flex-col justify-between"
+          >
+            <div class="flex gap-4">
+              <img
+                :src="getImageSrc(report.items_image)"
+                :alt="report.report_title"
+                class="h-24 w-28 shrink-0 rounded-xl object-cover border border-slate-200/70 bg-[#60C1E5]/10"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="rounded-full bg-[#EDDA5E] px-2.5 py-0.5 text-[10px] font-bold uppercase text-slate-900">
+                    {{ report.category }}
+                  </span>
+                  <span
+                    class="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase"
+                    :class="
+                      report.status === 'lost'
+                        ? 'bg-rose-500 text-white'
+                        : 'bg-[#1E3A4C] text-[#EDDA5E]'
+                    "
+                  >
+                    {{ report.status }}
+                  </span>
+                </div>
+                <h2 class="mt-2 truncate font-extrabold text-[#1E3A4C]">{{ report.report_title }}</h2>
+                <p class="mt-1 truncate text-xs text-slate-500 flex items-center gap-1">
+                  <Icon icon="akar-icons:location" class="text-[#60C1E5] shrink-0" />
+                  <span class="truncate">{{ report.location }}</span>
+                </p>
+                <p class="mt-1 text-xs text-slate-500 flex items-center gap-1">
+                  <Icon icon="andrsrxn:clock-time" class="text-[#D4B82A] shrink-0" />
+                  <span>{{ report.reporter_name }} · {{ formatDate(report.items_time, 'datetime') }}</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                :disabled="actionId === report.uuid"
+                @click="updateReportStatus(report)"
+                class="rounded-xl bg-[#60C1E5]/15 hover:bg-[#60C1E5]/25 px-3.5 py-2 text-xs font-bold text-[#1B7FA6] transition disabled:opacity-50 cursor-pointer"
+              >
+                {{ report.status === 'lost' ? 'Tandai Found' : 'Tandai Lost' }}
+              </button>
+              <button
+                type="button"
+                @click="editReport(report.uuid)"
+                class="rounded-xl bg-[#EDDA5E] hover:bg-[#e3ce46] px-3.5 py-2 text-xs font-bold text-slate-900 transition cursor-pointer"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                :disabled="actionId === report.uuid"
+                @click="deleteReport(report)"
+                class="rounded-xl bg-rose-50 hover:bg-rose-100 px-3.5 py-2 text-xs font-bold text-rose-600 transition disabled:opacity-50 cursor-pointer"
+              >
+                Hapus
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div
+          v-else
+          class="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-sm text-slate-500"
+        >
+          Tidak ada laporan yang cocok dengan filter.
+        </div>
+      </section>
+
+      <!-- MEMBERS SECTION -->
+      <section
+        v-else-if="activeSection === 'members'"
+        class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
+      >
+        <div class="flex flex-col justify-between gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center">
+          <div>
+            <h2 class="font-extrabold text-[#1E3A4C]">Akun member</h2>
+            <p class="text-xs text-slate-500">Nonaktifkan akun tanpa menghapus laporan pemiliknya.</p>
+          </div>
+          <div class="relative w-full sm:w-72">
+            <Icon
+              icon="akar-icons:search"
+              class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base"
+            />
+            <input
+              v-model="memberSearch"
+              type="search"
+              placeholder="Cari username atau email..."
+              class="w-full rounded-xl border border-slate-200 bg-[#F7FBFD] pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[#60C1E5] transition"
+            />
+          </div>
+        </div>
+
+        <div v-if="filteredMembers.length" class="divide-y divide-slate-100">
+          <div
+            v-for="member in filteredMembers"
+            :key="member.uuid"
+            class="flex flex-col justify-between gap-3 px-5 py-4 hover:bg-[#F7FBFD] transition sm:flex-row sm:items-center"
+          >
+            <div>
+              <p class="font-bold text-[#1E3A4C]">{{ member.username }}</p>
+              <p class="text-xs text-slate-500">{{ member.email }}</p>
+              <p class="mt-1 text-[11px] text-slate-400">
+                Bergabung {{ formatDate(member.created_at, 'date') }}
+              </p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span
+                class="rounded-full px-3 py-1 text-[10px] font-bold uppercase"
+                :class="
+                  member.is_active
+                    ? 'bg-[#60C1E5]/20 text-[#1B7FA6]'
+                    : 'bg-slate-100 text-slate-600'
+                "
+              >
+                {{ member.is_active ? 'Active' : 'Inactive' }}
+              </span>
+              <button
+                type="button"
+                :disabled="actionId === member.uuid"
+                @click="updateMemberStatus(member)"
+                class="rounded-xl px-3.5 py-2 text-xs font-bold transition disabled:opacity-50 cursor-pointer"
+                :class="
+                  member.is_active
+                    ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+                    : 'bg-[#EDDA5E] text-slate-900 hover:bg-[#e3ce46]'
+                "
+              >
+                {{ member.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p v-else class="p-10 text-center text-sm text-slate-500">Tidak ada member yang cocok.</p>
+      </section>
+
+      <!-- ADD ADMIN SECTION -->
+      <section
+        v-else-if="activeSection === 'admins'"
+        class="mx-auto w-full max-w-2xl rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8"
+      >
+        <div class="mb-6">
+          <span class="text-xs font-bold uppercase tracking-widest text-[#1B7FA6]">Admin accounts</span>
+          <h2 class="mt-1 text-2xl font-extrabold text-[#1E3A4C]">Buat akun admin</h2>
+          <p class="mt-1.5 text-sm text-slate-500">
+            Endpoint ini hanya dapat digunakan oleh admin yang sedang login.
+          </p>
+        </div>
+
+        <form class="flex flex-col gap-4" @submit.prevent="createAdmin">
+          <label class="flex flex-col gap-1.5 text-sm font-bold text-[#1E3A4C]">
+            Username
+            <input
+              v-model.trim="adminForm.username"
+              required
+              autocomplete="username"
+              class="rounded-xl border border-slate-200 bg-[#F7FBFD] px-4 py-3 font-normal outline-none focus:border-[#60C1E5] transition"
+            />
+          </label>
+
+          <label class="flex flex-col gap-1.5 text-sm font-bold text-[#1E3A4C]">
+            Email
+            <input
+              v-model.trim="adminForm.email"
+              required
+              type="email"
+              autocomplete="email"
+              class="rounded-xl border border-slate-200 bg-[#F7FBFD] px-4 py-3 font-normal outline-none focus:border-[#60C1E5] transition"
+            />
+          </label>
+
+          <label class="flex flex-col gap-1.5 text-sm font-bold text-[#1E3A4C]">
+            Password
+            <input
+              v-model="adminForm.password"
+              required
+              type="password"
+              minlength="8"
+              autocomplete="new-password"
+              class="rounded-xl border border-slate-200 bg-[#F7FBFD] px-4 py-3 font-normal outline-none focus:border-[#60C1E5] transition"
+            />
+          </label>
+
+          <button
+            type="submit"
+            :disabled="actionId === 'create-admin'"
+            class="mt-2 rounded-full bg-[#EDDA5E] px-6 py-3.5 font-bold text-sm text-slate-900 shadow-sm shadow-[#EDDA5E]/40 transition hover:bg-[#e3ce46] disabled:opacity-50 cursor-pointer"
+          >
+            {{ actionId === 'create-admin' ? 'Membuat akun...' : 'Buat Admin' }}
+          </button>
+        </form>
+      </section>
+    </div>
+  </main>
+</template>

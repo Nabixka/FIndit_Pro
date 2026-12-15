@@ -3,17 +3,23 @@ import { createToken, hashToken } from "./token.model.js";
 import { getUserModel } from "./user.model.js";
 import jwt from 'jsonwebtoken'
 
-const registerModel = async (uuid, username, email, password) => {
+const registerModel = async (uuid, username, email, password, role = 'member', issueTokens = true) => {
     const client = await pool.connect()
     try{
         await client.query("BEGIN")
 
         // Insert User
         await client.query(`
-            INSERT INTO users (uuid, username, email, password) VALUES ($1, $2, $3, $4)`
-        , [uuid, username, email, password])
+            INSERT INTO users (uuid, username, email, password, role)
+            VALUES ($1, $2, $3, $4, $5)`
+        , [uuid, username, email, password, role])
 
-        const token            = createToken({ uuid: uuid, username: username, email: email })
+        if (!issueTokens) {
+            await client.query("COMMIT")
+            return { uuid, username, email, role }
+        }
+
+        const token            = createToken({ uuid, username, email, role })
         const hashRefreshToken = hashToken(token.refresh_token) 
         const expired          = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
 
@@ -38,9 +44,9 @@ const registerModel = async (uuid, username, email, password) => {
     }
 }
 
-const loginModel = async (uuid, username, email) => {
+const loginModel = async (uuid, username, email, role) => {
     try{
-        const token            = createToken({ uuid: uuid, username: username, email: email })
+        const token            = createToken({ uuid, username, email, role })
         const hashRefreshToken = hashToken(token.refresh_token) 
         const expired          = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
 
@@ -99,9 +105,8 @@ const refreshTokenModel = async (token) => {
         }
 
         // Verify Token
-        let decoded;
         try {
-            decoded = jwt.verify(token, process.env.REFRESH_SECRET);
+            jwt.verify(token, process.env.REFRESH_SECRET);
         } catch (err) {
             if (err.name === "TokenExpiredError") {
                 await client.query(
@@ -122,11 +127,27 @@ const refreshTokenModel = async (token) => {
             [rows.id]
         )
 
-        const userUuid = decoded.uuid ?? decoded.user_uuid ?? rows.user_uuid;
+        const userResult = await client.query(`
+            SELECT uuid, username, email, role, is_active
+            FROM users
+            WHERE uuid = $1
+            FOR UPDATE
+        `, [rows.user_uuid])
+        const user = userResult.rows[0]
+        if (!user || !user.is_active) {
+            await client.query(
+                `UPDATE refresh_token SET revoked_at = NOW() WHERE id = $1`,
+                [rows.id]
+            )
+            await client.query("COMMIT")
+            return { error: "USER_DISABLED" }
+        }
+
         const newToken = createToken({
-            uuid: userUuid,
-            username: decoded.username,
-            email: decoded.email,
+            uuid: user.uuid,
+            username: user.username,
+            email: user.email,
+            role: user.role,
         })
         const hashRefreshToken = hashToken(newToken.refresh_token)
         const expired = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
@@ -134,7 +155,7 @@ const refreshTokenModel = async (token) => {
         await client.query(
             `INSERT INTO refresh_token (user_uuid, token_hash, expires_at)
              VALUES ($1, $2, $3)`,
-            [userUuid, hashRefreshToken, expired]
+            [user.uuid, hashRefreshToken, expired]
         )
 
         await client.query("COMMIT")

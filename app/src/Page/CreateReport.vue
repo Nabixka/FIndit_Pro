@@ -9,6 +9,7 @@ import { getApiErrorMessage } from '../utils/api-error'
 const router = useRouter()
 const route = useRoute()
 const isEditing = computed(() => Boolean(route.params.uuid))
+const returnPath = computed(() => route.path.startsWith('/admin/') ? '/admin/reports' : '/my-report')
 const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
 
 const isSubmitting = ref(false)
@@ -32,7 +33,7 @@ const form = reactive({
   items_image: null,
 })
 
-const categoryOptions = ['Animal', 'Person', 'Items']
+const categoryOptions = ['Animal', 'Person', 'Items', 'Other']
 const statusOptions = [
   { label: 'Lost (Hilang)', value: 'lost' },
   { label: 'Found (Ditemukan)', value: 'found' },
@@ -149,7 +150,7 @@ const handleSubmit = async () => {
     }
 
     successMessage.value = isEditing.value ? 'Laporan berhasil diperbarui!' : 'Laporan berhasil dikirim!'
-    router.push(isEditing.value ? '/my-report' : '/report-items')
+    router.push(isEditing.value ? returnPath.value : '/report-items')
   } catch (err) {
     errorMessage.value = getApiErrorMessage(
       err,
@@ -426,7 +427,7 @@ onMounted(loadReport)
         <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-end gap-3">
           <button
             type="button"
-            @click="router.push('/report-items')"
+            @click="router.push(isEditing ? returnPath : '/report-items')"
             class="px-6 py-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition cursor-pointer"
           >
             Cancel

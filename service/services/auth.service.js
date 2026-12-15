@@ -5,13 +5,24 @@ import { getUserModel } from '../models/user.model.js'
 import { hashToken } from '../models/token.model.js'
 
 // Register Service
-const registerService = async (username, email, password) => {
+const registerService = async (username, email, password, role = 'member', issueTokens = true) => {
     const uuid               = uuidv7()
     const normalizedUsername = username.trim().toLowerCase()
     const normalizedEmail    = email.trim().toLowerCase()
     const hashPassword       = await bcrypt.hash(password, 10)
 
-    const register = await registerModel(uuid, normalizedUsername, normalizedEmail, hashPassword)
+    const register = await registerModel(
+        uuid,
+        normalizedUsername,
+        normalizedEmail,
+        hashPassword,
+        role,
+        issueTokens
+    )
+
+    if (!issueTokens) {
+        return register
+    }
 
     return {
         access_token  : register.access_token,
@@ -26,6 +37,9 @@ const loginService = async (identifier, password) => {
     if(!user || user.length === 0){
         throw new Error("USER_NOT_EXISTS")
     } 
+    if(!user.is_active){
+        throw new Error("USER_DISABLED")
+    }
 
     // Validation Password
     const isPassword = await bcrypt.compare(password, user.password)
@@ -33,7 +47,7 @@ const loginService = async (identifier, password) => {
         throw new Error("WRONG_PASSWORD")
     }
 
-    const login = await loginModel(user.uuid, user.username, user.email)
+    const login = await loginModel(user.uuid, user.username, user.email, user.role)
 
     return {
         access_token  : login.access_token,

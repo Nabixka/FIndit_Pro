@@ -2,7 +2,7 @@
 import { ref, reactive } from 'vue'
 import api from '../services/api'
 import { useRouter } from 'vue-router'
-import { setAccessToken } from '../services/auth-state'
+import { setAccessToken, userRole } from '../services/auth-state'
 import { getApiErrorMessage } from '../utils/api-error'
 
 
@@ -60,10 +60,15 @@ const handleSubmit = async () => {
     }
 
     const redirect = router.currentRoute.value.query.redirect
-    const destination =
+    const requestedDestination =
       typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
         ? redirect
         : '/'
+    const isAdminDestination =
+      requestedDestination === '/admin' || requestedDestination.startsWith('/admin/')
+    const destination = userRole.value === 'admin'
+      ? (isAdminDestination ? requestedDestination : '/admin')
+      : '/'
     router.push(destination)
   } 
   catch(err){

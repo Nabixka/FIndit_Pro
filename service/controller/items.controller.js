@@ -202,6 +202,7 @@ const updateReportController = async (req, res) => {
         const payload = {
             uuid               : uuid,
             user_uuid          : user_uuid,
+            role               : req.user.role,
             report_title       : report_title,
             report_description : report_description ?? '',
             location           : location,
@@ -262,12 +263,17 @@ const deleteReportController = async (req, res) => {
         const user_uuid = req.user.uuid
         const { uuid } = req.params
 
-        const result = await deleteReportService(user_uuid, uuid)
+        await deleteReportService(user_uuid, uuid, req.user.role)
 
         return res.sendStatus(204)
     }
     catch(err){
-        if(err.message === "FORBIDDEN"){
+        if(err.message === "NOT_FOUND"){
+            return res.status(404).json({
+                message: "Report not found"
+            })
+        }
+        else if(err.message === "FORBIDDEN"){
             return res.status(403).json({
                 message: "You're not authorize"
             })

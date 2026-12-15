@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken'
 import 'dotenv/config'
+import { getUserByUuidModel } from '../models/user.model.js'
 
 const ACCESS_SECRET = process.env.ACCESS_SECRET
 
@@ -22,8 +23,20 @@ export const verifyTokenMiddleWare = async (req, res, next) => {
 
         const token   = authheader.split(' ')[1]
         const decoded = jwt.verify(token, ACCESS_SECRET)
+        const user = await getUserByUuidModel(decoded.uuid)
+        if(!user || !user.is_active){
+            return res.status(401).json({
+                message: "Account is disabled or no longer exists"
+            })
+        }
 
-        req.user = decoded
+        req.user = {
+            ...decoded,
+            uuid: user.uuid,
+            username: user.username,
+            email: user.email,
+            role: user.role
+        }
 
         return next()
     }
@@ -49,4 +62,14 @@ export const verifyTokenMiddleWare = async (req, res, next) => {
             stack: err.stack
         })
     }
+}
+
+export const verifyAdminMiddleWare = (req, res, next) => {
+    if(req.user?.role !== 'admin'){
+        return res.status(403).json({
+            message: "Admin access required"
+        })
+    }
+
+    return next()
 }

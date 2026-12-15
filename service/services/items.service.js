@@ -69,6 +69,7 @@ const updateReportService = async (data) => {
     const payload = {
         uuid               : data.uuid,
         user_uuid          : data.user_uuid,
+        role               : data.role,
         report_title       : data.report_title,
         report_description : data.report_description,
         location           : data.location,
@@ -87,8 +88,8 @@ const updateReportService = async (data) => {
 }
 
 // Delete Report
-const deleteReportService = async (user_uuid, uuid) => {
-    const deleteReport = await deleteReportModel(user_uuid, uuid)
+const deleteReportService = async (user_uuid, uuid, role) => {
+    await deleteReportModel(user_uuid, uuid, role)
 }
 
 export {

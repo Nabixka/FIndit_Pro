@@ -186,6 +186,7 @@ const updateReportModel = async (data) => {
         const {
             uuid,
             user_uuid,
+            role,
             report_title,
             report_description,
             location,
@@ -205,7 +206,7 @@ const updateReportModel = async (data) => {
         }
 
         // Validation it's the owner 
-        if(getOldData.user_uuid !== user_uuid){
+        if(role !== 'admin' && getOldData.user_uuid !== user_uuid){
             throw new Error("FORBIDDEN")
         }
 
@@ -249,9 +250,13 @@ const updateReportModel = async (data) => {
     }
 }
 
-const deleteReportModel = async (user_uuid, uuid) => {
+const deleteReportModel = async (user_uuid, uuid, role) => {
     const getReport = await getOneReportModel(uuid)
-    if(getReport.reporter_uuid !== user_uuid){
+    if(!getReport){
+        throw new Error("NOT_FOUND")
+    }
+
+    if(role !== 'admin' && getReport.reporter_uuid !== user_uuid){
         throw new Error("FORBIDDEN")
     }
 

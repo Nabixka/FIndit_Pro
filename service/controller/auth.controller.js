@@ -90,6 +90,11 @@ const loginController = async (req, res) => {
                 message: "Wrong Password"
             })
         }
+        else if(err.message === "USER_DISABLED"){
+            return res.status(403).json({
+                message: "This account is disabled"
+            })
+        }
 
         return res.status(500).json({
             message: "Internal Server Error",
@@ -156,24 +161,29 @@ const refreshTokenController = async (req, res) => {
 
     } 
     catch(err){
-        if(error.message === "REFRESH_TOKEN_IS_UNKNOWN"){
+        if(err.message === "REFRESH_TOKEN_IS_UNKNOWN"){
             return res.status(401).json({
                 message: "Refresh token is unknown"
             })
         }
-        else if(error.message === "REFRESH_TOKEN_REVOKED"){
+        else if(err.message === "REFRESH_TOKEN_REVOKED"){
             return res.status(401).json({
                 message: "Token already revoked"
             })
         }
-        else if(error.message === "REFRESH_TOKEN_EXPIRED"){
+        else if(err.message === "REFRESH_TOKEN_EXPIRED"){
             return res.status(401).json({
                 message: "Token expired"
             })
         }
-        else if(error.message === "REFRESH_TOKEN_INVALID"){
+        else if(err.message === "REFRESH_TOKEN_INVALID"){
             return res.status(401).json({
                 message: "Token invalid"
+            })
+        }
+        else if(err.message === "USER_DISABLED"){
+            return res.status(401).json({
+                message: "This account is disabled"
             })
         }
 

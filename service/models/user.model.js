@@ -8,6 +8,17 @@ const getUserModel = async (identifier) => {
     return user.rows[0]
 }
 
+const getUserByUuidModel = async (uuid) => {
+    const user = await pool.query(`
+        SELECT uuid, username, email, role, is_active
+        FROM users
+        WHERE uuid = $1
+    `, [uuid])
+
+    return user.rows[0]
+}
+
 export {
-    getUserModel
+    getUserModel,
+    getUserByUuidModel
 }
