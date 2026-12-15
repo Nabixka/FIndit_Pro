@@ -1,10 +1,10 @@
 import { pool } from '../db/config.js'
 
-// Get Item With Limit For Dashboard
-const getItemsWithLimitModel = async () => {
+// Get All Report
+const getAllReportModel = async () => {
     try{
         // Query
-        const query = `
+        const getReport = await pool.query(`
             SELECT 
                 ri.uuid,
                 ri.report_title,
@@ -18,23 +18,10 @@ const getItemsWithLimitModel = async () => {
                 u.username AS reporter_name
             FROM report_items ri
             JOIN users u ON ri.user_report = u.uuid
-            WHERE ri.category = $1
-            ORDER BY ri.created_at DESC
             LIMIT 10
-        `
+        `)
 
-        // Get Data
-        const [animalRes, personRes, otherRes] = await Promise.all([
-            pool.query(query, ["animal"]),
-            pool.query(query, ["person"]),
-            pool.query(query, ["other"])
-        ])
-
-        return {
-            animal : animalRes.rows,
-            person : personRes.rows,
-            items  : otherRes.rows
-        }
+        return getReport.rows
     }
     catch(err){
         throw err
@@ -237,7 +224,7 @@ const updateReportModel = async (data) => {
 }
 
 export {
-    getItemsWithLimitModel,
+    getAllReportModel,
     getitemsByCategoryModel,
     getOneReportModel,
     getMyItemsReportModel,

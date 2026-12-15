@@ -1,11 +1,11 @@
-import { createReportModel, getitemsByCategoryModel, getItemsWithLimitModel, getMyItemsReportModel, getOneReportModel, updateReportModel } from "../models/items.model.js"
+import { createReportModel, getAllReportModel, getitemsByCategoryModel, getMyItemsReportModel, getOneReportModel, updateReportModel } from "../models/items.model.js"
 import { v7 as uuidv7 } from 'uuid'
 import { parseItemsTime } from "../utils.js"
 
-// Get Item With Limit For Dashboard
-const getItemsWithLimitService = async () => {
-    // Call getItemWithLimitModel
-    const data = await getItemsWithLimitModel()
+// Get All Report
+const getAllReportService = async () => {
+    // Call getAllReportModel
+    const data = await getAllReportModel()
 
     return data
 }
@@ -79,7 +79,7 @@ const updateReportService = async (data) => {
 }
 
 export {
-    getItemsWithLimitService,
+    getAllReportService,
     getitemsByCategoryService,
     getOneReportService,
     getMyItemsReportService,

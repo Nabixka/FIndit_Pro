@@ -14,12 +14,6 @@ const registerController = async (req, res) => {
         // Call Register Service
         const result = await registerService(username, email, password)
 
-        if(!result.ok){
-            return res.status(result.status).json({
-                message: result.message
-            })
-        }
-
         // Set cookie
         res.cookie('refreshToken', result.refresh_token, {
             httpOnly: true,
@@ -28,8 +22,8 @@ const registerController = async (req, res) => {
         })
 
         // Return
-        return res.status(result.status).json({
-            message : result.message,
+        return res.json({
+            message : "Success to register",
             token   : result.access_token
         })
     } 
@@ -71,12 +65,6 @@ const loginController = async (req, res) => {
         // Call Login Service
         const result = await loginService(identifier, password)
 
-        if(!result.ok){ 
-            return res.status(result.status).json({
-                message: result.message
-            })
-        }
-
         // Set cookie
         res.cookie('refreshToken', result.refresh_token, {
             httpOnly: true,
@@ -85,8 +73,8 @@ const loginController = async (req, res) => {
         })
 
         // Return
-        return res.status(result.status).json({
-            message : result.message,
+        return res.json({
+            message : "Success to login",
             token   : result.access_token
         })
 
@@ -161,8 +149,8 @@ const refreshTokenController = async (req, res) => {
         })
 
         // Return
-        return res.status(result.status).json({
-            message : result.message,
+        return res.json({
+            message : "Success to refresh token",
             token   : result.access_token
         })
 

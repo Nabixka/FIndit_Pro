@@ -1,10 +1,10 @@
-import { createReportService, getitemsByCategoryService, getItemsWithLimitService, getMyItemsReportService, getOneReportService, updateReportService } from "../services/items.service.js"
+import { createReportService, getAllReportService, getitemsByCategoryService, getMyItemsReportService, getOneReportService, updateReportService } from "../services/items.service.js"
 
-// Get Item With Limit For Dashboard
-const getItemsWithLimitController = async (req, res) => {
+// Get All Item
+const getAllItemController = async (req, res) => {
     try{
         // Call getItemsWithLimitService
-        const result = await getItemsWithLimitService()
+        const result = await getAllReportService()
 
         // Return
         return res.json({
@@ -220,7 +220,7 @@ const updateReportController = async (req, res) => {
 }
 
 export {
-    getItemsWithLimitController,
+    getAllItemController,
     getitemsByCategoryController,
     getOneReportController,
     getMyItemReportController,

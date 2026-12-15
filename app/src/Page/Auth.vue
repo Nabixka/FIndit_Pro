@@ -68,11 +68,7 @@ const handleSubmit = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative overflow-hidden font-sans">
-    <!-- Dekorasi Latar Belakang -->
-    <div class="absolute -top-24 -left-24 w-96 h-96 bg-[#60C1E5]/30 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-[#EDDA5E]/40 rounded-full blur-3xl pointer-events-none"></div>
-
+  <div class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden font-sans">
     <!-- Main Card Container -->
     <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row relative z-10 border border-slate-100">
       

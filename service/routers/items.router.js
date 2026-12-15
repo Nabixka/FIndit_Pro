@@ -1,12 +1,12 @@
 import { Router } from "express";
-import { createReportController, getitemsByCategoryController, getItemsWithLimitController, getMyItemReportController } from "../controller/items.controller.js";
+import { createReportController, getAllItemController, getitemsByCategoryController, getMyItemReportController } from "../controller/items.controller.js";
 import { verifyTokenMiddleWare } from "../middlewares/token.middlewares.js";
 import { uploadMiddleware } from "../middlewares/image.middleware.js";
 
 const router = Router()
 
 // Get Item with limit (for landing)
-router.get('/', getItemsWithLimitController)
+router.get('/', getAllItemController)
 
 // Create Report
 router.post('/', verifyTokenMiddleWare, uploadMiddleware(), createReportController)

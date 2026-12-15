@@ -1,3 +1,7 @@
+:root{
+    overscroll-behavior-y: none
+}
+
 @import 'tailwindcss';
 
 /* #EDDA5E
