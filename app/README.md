@@ -1,5 +1,57 @@
-# Vue 3 + Vite
+# FindIt Frontend
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+The frontend is a Vue 3 single-page application built with Vite. It connects to
+the FindIt backend for authentication, lost-and-found reports, maps, and
+matching notifications.
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
+## Requirements
+
+- Node.js and npm
+- The FindIt backend running locally or at the URL configured in `VITE_API_URL`
+
+## Run locally
+
+From the repository root:
+
+```sh
+cd app
+npm install
+cp .env.example .env
+npm run dev
+```
+
+The development server is available at `http://localhost:5173`. Configure the
+backend URL in `.env`:
+
+```text
+VITE_API_URL=http://localhost:4000
+```
+
+The backend defaults to port `4000`; keep this value in sync with its
+`APP_PORT`. See the [service setup guide](../service/README.md) to start the
+backend and database.
+
+## Available commands
+
+- `npm run dev` — start the Vite development server
+- `npm run build` — create a production build in `dist/`
+- `npm run preview` — preview the production build locally
+
+## Features
+
+- Member registration and login, with role-based navigation for members and
+  administrators
+- Create, edit, browse, and manage lost-and-found reports
+- Select a report location on the map or search for a place or coordinates
+- View report locations and distance from the member's current location
+- Receive admin matching suggestions in the notification menu and navigate to
+  the related report details
+- Admin dashboard for reports, members, and locally generated matching
+  suggestions
+
+## Source layout
+
+- `src/Page/` — application pages
+- `src/components/` — shared UI components, including the map and navigation
+- `src/services/` — API and authentication state
+- `src/utils/` — shared formatting and API error helpers

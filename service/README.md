@@ -70,6 +70,45 @@ Members see matching suggestions in the notification bell in the navigation
 bar. Notifications are in-app only; no email or external messaging service is
 configured.
 
+### Member notification API
+
+Both endpoints require a valid access token. Each member can only retrieve or
+mark as read notifications addressed to their account.
+
+- `GET /notifications` — returns up to 30 matching notifications, newest first.
+- `PATCH /notifications/:uuid/read` — marks the member's notification as read.
+
+Example `GET /notifications` response:
+
+```json
+{
+  "message": "Notifications loaded",
+  "data": [
+    {
+      "uuid": "notification-uuid",
+      "is_read": false,
+      "created_at": "2026-12-15T06:00:00.000Z",
+      "lost": {
+        "uuid": "lost-report-uuid",
+        "report_title": "Lost report title",
+        "reporter_name": "Member name"
+      },
+      "found": {
+        "uuid": "found-report-uuid",
+        "report_title": "Found report title",
+        "reporter_name": "Member name"
+      }
+    }
+  ]
+}
+```
+
+The `lost` and `found` objects also include the report description, image,
+location, category, status, and report time. A successful read update returns
+`{ "message": "Notification marked as read", "data": { "uuid": "...", "is_read": true } }`.
+An invalid notification UUID returns `400`; a notification that does not
+belong to the signed-in member returns `404`.
+
 ## Local report matching
 
 The admin Matching page compares only reports with opposite statuses and the
