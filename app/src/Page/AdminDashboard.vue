@@ -4,7 +4,8 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { formatDate } from '../utils'
 import api from '../services/api'
-import { getApiErrorMessage } from '../utils/api-error'
+import ErrorState from '../components/ErrorState.vue'
+import { getApiErrorMessage, getApiErrorStatus } from '../utils/api-error'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,6 +15,9 @@ const activeSection = computed(() => route.path.split('/')[2] || 'overview')
 const loading = ref(false)
 const actionId = ref('')
 const errorMessage = ref('')
+const errorStatus = ref(null)
+const loadErrorMessage = ref('')
+const loadErrorStatus = ref(null)
 const successMessage = ref('')
 const overview = ref(null)
 const recentReports = ref([])
@@ -85,6 +89,9 @@ const getMatchSignals = (match) => [
 const loadSection = async () => {
   loading.value = true
   errorMessage.value = ''
+  errorStatus.value = null
+  loadErrorMessage.value = ''
+  loadErrorStatus.value = null
   successMessage.value = ''
   // Load the selected admin section
   try{
@@ -124,7 +131,11 @@ const loadSection = async () => {
     }
   }
   catch(error){
-    errorMessage.value = getApiErrorMessage(error, `Gagal memuat ${sectionTitle.value.toLowerCase()}.`)
+    loadErrorMessage.value = getApiErrorMessage(
+      error,
+      `Gagal memuat ${sectionTitle.value.toLowerCase()}.`
+    )
+    loadErrorStatus.value = getApiErrorStatus(error)
   }
   finally{
     loading.value = false
@@ -153,6 +164,7 @@ const sendMatchToUsers = async (match) => {
   }
   catch(error){
     errorMessage.value = getApiErrorMessage(error, 'Gagal mengirim saran matching.')
+    errorStatus.value = getApiErrorStatus(error)
   }
   finally{
     actionId.value = ''
@@ -171,6 +183,7 @@ const updateReportStatus = async (report) => {
   }
   catch(error){
     errorMessage.value = getApiErrorMessage(error, 'Gagal memperbarui status laporan.')
+    errorStatus.value = getApiErrorStatus(error)
   }
   finally{
     actionId.value = ''
@@ -206,6 +219,7 @@ const deleteReport = async (report) => {
   }
   catch(error){
     errorMessage.value = getApiErrorMessage(error, 'Gagal menghapus laporan.')
+    errorStatus.value = getApiErrorStatus(error)
   }
   finally{
     actionId.value = ''
@@ -234,6 +248,7 @@ const updateMemberStatus = async (member) => {
   }
   catch(error){
     errorMessage.value = getApiErrorMessage(error, 'Gagal memperbarui status akun.')
+    errorStatus.value = getApiErrorStatus(error)
   }
   finally{
     actionId.value = ''
@@ -253,6 +268,7 @@ const createAdmin = async () => {
   }
   catch(error){
     errorMessage.value = getApiErrorMessage(error, 'Gagal membuat akun admin.')
+    errorStatus.value = getApiErrorStatus(error)
   }
   finally{
     actionId.value = ''
@@ -321,14 +337,12 @@ onMounted(loadSection)
       </nav>
 
       <!-- Alert Banners -->
-      <div
+      <ErrorState
         v-if="errorMessage"
-        role="alert"
-        class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-sm font-medium text-rose-700 flex items-center gap-2.5"
-      >
-        <Icon icon="akar-icons:circle-alert" class="text-lg shrink-0" />
-        <span>{{ errorMessage }}</span>
-      </div>
+        :message="errorMessage"
+        :status="errorStatus"
+        compact
+      />
 
       <div
         v-if="successMessage"
@@ -357,6 +371,14 @@ onMounted(loadSection)
           <div class="h-12 w-full rounded-xl bg-slate-100" />
         </div>
       </div>
+
+      <ErrorState
+        v-else-if="loadErrorMessage"
+        :message="loadErrorMessage"
+        :status="loadErrorStatus"
+        retryable
+        @retry="loadSection"
+      />
 
       <!-- OVERVIEW SECTION -->
       <template v-else-if="activeSection === 'overview'">

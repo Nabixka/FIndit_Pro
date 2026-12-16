@@ -6,7 +6,8 @@ import { formatDate } from '../utils'
 import api from '../services/api'
 import LocationMap from '../components/LocationMap.vue'
 import { isAuthenticated } from '../services/auth-state'
-import { getApiErrorMessage } from '../utils/api-error'
+import ErrorState from '../components/ErrorState.vue'
+import { getApiErrorMessage, getApiErrorStatus } from '../utils/api-error'
 
 const router = useRouter()
 const route = useRoute()
@@ -20,7 +21,9 @@ const listReport = ref([])
 const isLoading = ref(false)
 const detailLoading = ref(false)
 const detailError = ref('')
+const detailErrorStatus = ref(null)
 const errorMessage = ref('')
+const errorStatus = ref(null)
 let detailRequestId = 0
 
 const categories = ['Semua', 'Animal', 'Person', 'Items']
@@ -40,6 +43,7 @@ const getImageSrc = (imagePath) => {
 const getReport = async () => {
   isLoading.value = true
   errorMessage.value = ''
+  errorStatus.value = null
   try{
     const res = await api('/report-items')
     if(!Array.isArray(res.data?.data)){
@@ -50,6 +54,7 @@ const getReport = async () => {
   catch(err){
     console.error('Gagal memuat laporan:', err)
     errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
+    errorStatus.value = getApiErrorStatus(err)
   }
   finally{
     isLoading.value = false
@@ -106,6 +111,7 @@ const openReportFromRoute = async (reportUuid) => {
     selectedReport.value = null
     detailLoading.value = false
     detailError.value = ''
+    detailErrorStatus.value = null
     return
   }
 
@@ -114,12 +120,14 @@ const openReportFromRoute = async (reportUuid) => {
     selectedReport.value = listedReport
     detailLoading.value = false
     detailError.value = ''
+    detailErrorStatus.value = null
     return
   }
 
   selectedReport.value = null
   detailLoading.value = true
   detailError.value = ''
+  detailErrorStatus.value = null
   try{
     const { data } = await api.get(`/report-items/${encodeURIComponent(reportUuid)}`)
     if(requestId !== detailRequestId){
@@ -133,6 +141,7 @@ const openReportFromRoute = async (reportUuid) => {
   catch(error){
     if(requestId === detailRequestId){
       detailError.value = getApiErrorMessage(error, 'Gagal memuat detail laporan.')
+      detailErrorStatus.value = getApiErrorStatus(error)
     }
   }
   finally{
@@ -260,20 +269,13 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
           Memuat laporan...
         </div>
 
-        <div
+        <ErrorState
           v-else-if="errorMessage"
-          role="alert"
-          class="rounded-2xl border border-rose-200 bg-rose-50 p-10 text-center"
-        >
-          <p class="font-semibold text-rose-700">{{ errorMessage }}</p>
-          <button
-            type="button"
-            @click="getReport"
-            class="mt-4 rounded-full bg-[#EDDA5E] px-6 py-2 text-sm font-bold text-slate-900 hover:bg-[#e3ce46]"
-          >
-            Coba lagi
-          </button>
-        </div>
+          :message="errorMessage"
+          :status="errorStatus"
+          retryable
+          @retry="getReport"
+        />
 
         <!-- Empty State -->
         <div
@@ -369,7 +371,7 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
           Memuat detail laporan...
         </p>
         <template v-else>
-          <p role="alert" class="text-sm text-rose-700">{{ detailError }}</p>
+          <ErrorState :message="detailError" :status="detailErrorStatus" compact />
           <button
             type="button"
             @click="closeDetail"

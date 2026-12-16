@@ -4,7 +4,8 @@ import { Icon } from '@iconify/vue'
 import { useRouter } from 'vue-router'
 import { formatDate } from '../utils'
 import api from '../services/api'
-import { getApiErrorMessage } from '../utils/api-error'
+import ErrorState from './ErrorState.vue'
+import { getApiErrorMessage, getApiErrorStatus } from '../utils/api-error'
 import { isAuthenticated, userRole } from '../services/auth-state'
 
 const router = useRouter()
@@ -12,6 +13,7 @@ const isMenuOpen = ref(false)
 const notificationsOpen = ref(false)
 const notificationsLoading = ref(false)
 const notificationsError = ref('')
+const notificationsErrorStatus = ref(null)
 const notifications = ref([])
 const unreadNotificationCount = computed(
   () => notifications.value.filter((notification) => !notification.is_read).length
@@ -26,6 +28,7 @@ const loadNotifications = async () => {
 
   notificationsLoading.value = true
   notificationsError.value = ''
+  notificationsErrorStatus.value = null
   try{
     const { data } = await api.get('/notifications')
     if(!Array.isArray(data?.data)){
@@ -35,6 +38,7 @@ const loadNotifications = async () => {
   }
   catch(error){
     notificationsError.value = getApiErrorMessage(error, 'Gagal memuat notifikasi.')
+    notificationsErrorStatus.value = getApiErrorStatus(error)
   }
   finally{
     notificationsLoading.value = false
@@ -52,6 +56,7 @@ const markNotificationRead = async (notification) => {
   }
   catch(error){
     notificationsError.value = getApiErrorMessage(error, 'Gagal memperbarui notifikasi.')
+    notificationsErrorStatus.value = getApiErrorStatus(error)
   }
 }
 
@@ -173,9 +178,13 @@ const closeMenu = () => {
             </button>
           </div>
 
-          <p v-if="notificationsError" role="alert" class="mb-3 text-xs text-rose-600">
-            {{ notificationsError }}
-          </p>
+          <ErrorState
+            v-if="notificationsError"
+            :message="notificationsError"
+            :status="notificationsErrorStatus"
+            compact
+            class="mb-3"
+          />
           <p v-if="notificationsLoading" role="status" class="py-4 text-center text-xs text-slate-500">
             Memuat notifikasi...
           </p>

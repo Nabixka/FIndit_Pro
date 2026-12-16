@@ -1,3 +1,13 @@
+export const getApiErrorStatus = (error) => {
+  if(Number.isInteger(error?.response?.status)){
+    return error.response.status
+  }
+  if(!error?.response && (error?.request || error?.code === 'ERR_NETWORK')){
+    return 0
+  }
+  return null
+}
+
 export const getApiErrorMessage = (error, fallback) => {
   const status = error?.response?.status
   const serverMessage = error?.response?.data?.message

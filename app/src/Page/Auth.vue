@@ -1,9 +1,10 @@
 <script setup>
+import ErrorState from '../components/ErrorState.vue'
 import { ref, reactive } from 'vue'
 import api from '../services/api'
 import { useRouter } from 'vue-router'
 import { setAccessToken, userRole } from '../services/auth-state'
-import { getApiErrorMessage } from '../utils/api-error'
+import { getApiErrorMessage, getApiErrorStatus } from '../utils/api-error'
 
 
 // Variable
@@ -11,6 +12,7 @@ const isLogin = ref(true)
 const showPassword = ref(false)
 const isLoading = ref(false)
 const errorMessage = ref('')
+const errorStatus = ref(null)
 const successMessage = ref('')
 const router = useRouter()
 
@@ -28,6 +30,7 @@ const registerForm = reactive({
 const switchMode = (loginState) => {
   isLogin.value = loginState
   errorMessage.value = ''
+  errorStatus.value = null
   successMessage.value = ''
   showPassword.value = false
 }
@@ -36,6 +39,7 @@ const switchMode = (loginState) => {
 const handleSubmit = async () => {
   isLoading.value = true
   errorMessage.value = ''
+  errorStatus.value = null
   successMessage.value = ''
 
   const endpoint = isLogin.value ? '/auth/login' : '/auth/register'
@@ -75,6 +79,7 @@ const handleSubmit = async () => {
       err,
       isLogin.value ? 'Gagal login. Silakan coba lagi.' : 'Gagal mendaftar. Silakan coba lagi.'
     )
+    errorStatus.value = getApiErrorStatus(err)
   }
   finally{
     isLoading.value = false
@@ -167,15 +172,13 @@ const handleSubmit = async () => {
         </div>
 
         <!-- Alert Error / Success -->
-        <div
+        <ErrorState
           v-if="errorMessage"
-          class="mb-4 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-medium flex items-center gap-2"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-          </svg>
-          <span>{{ errorMessage }}</span>
-        </div>
+          class="mb-4"
+          :message="errorMessage"
+          :status="errorStatus"
+          compact
+        />
 
         <div
           v-if="successMessage"

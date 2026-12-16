@@ -1,6 +1,7 @@
 <script setup>
 import L from 'leaflet'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import ErrorState from './ErrorState.vue'
 import 'leaflet/dist/leaflet.css'
 
 let lastGeocodingRequestAt = 0
@@ -303,9 +304,12 @@ onBeforeUnmount(() => {
       Pencarian tempat menggunakan OpenStreetMap.
     </p>
 
-    <p v-if="searchError" role="alert" class="text-sm text-rose-600">
-      {{ searchError }}
-    </p>
+    <ErrorState
+      v-if="searchError"
+      :message="searchError"
+      icon="material-symbols:location-off-rounded"
+      compact
+    />
 
     <ul
       v-if="searchResults.length"
@@ -343,9 +347,12 @@ onBeforeUnmount(() => {
         Jarak garis lurus: {{ distanceLabel }}
         <span class="font-normal text-slate-500">(bukan jarak rute)</span>
       </p>
-      <p v-if="distanceError" role="alert" class="text-sm text-rose-600">
-        {{ distanceError }}
-      </p>
+      <ErrorState
+        v-if="distanceError"
+        :message="distanceError"
+        icon="material-symbols:location-off-rounded"
+        compact
+      />
     </div>
   </div>
 </template>

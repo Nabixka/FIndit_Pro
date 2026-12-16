@@ -5,12 +5,14 @@ import { useRouter } from 'vue-router'
 import api from '../services/api'
 import { formatDate } from '../utils'
 import LocationMap from '../components/LocationMap.vue'
-import { getApiErrorMessage } from '../utils/api-error'
+import ErrorState from '../components/ErrorState.vue'
+import { getApiErrorMessage, getApiErrorStatus } from '../utils/api-error'
 
 const listReport = ref([])
 const router = useRouter()
 const isLoading = ref(false)
 const errorMessage = ref('')
+const errorStatus = ref(null)
 const activeButton = ref('Semua')
 const selectedReport = ref(null)
 const baseUrl = import.meta.env.VITE_API_URL
@@ -38,6 +40,7 @@ const filteredReports = computed(() => {
 const getReport = async () => {
   isLoading.value = true
   errorMessage.value = ''
+  errorStatus.value = null
   try{
     const res = await api('/report-items')
     if(!Array.isArray(res.data?.data)){
@@ -47,6 +50,7 @@ const getReport = async () => {
   } catch(err){
     console.error('Gagal memuat laporan:', err)
     errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
+    errorStatus.value = getApiErrorStatus(err)
   }
   finally{
     isLoading.value = false
@@ -167,20 +171,13 @@ onMounted(() => {
             </div>
           </div>
 
-          <div
+          <ErrorState
             v-else-if="errorMessage"
-            role="alert"
-            class="w-full max-w-md rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center"
-          >
-            <p class="font-semibold text-rose-700">{{ errorMessage }}</p>
-            <button
-              type="button"
-              @click="getReport"
-              class="mt-4 rounded-full bg-[#EDDA5E] px-6 py-2 text-sm font-bold text-slate-900 hover:bg-[#e3ce46]"
-            >
-              Coba lagi
-            </button>
-          </div>
+            :message="errorMessage"
+            :status="errorStatus"
+            retryable
+            @retry="getReport"
+          />
 
           <!-- Empty State -->
           <div

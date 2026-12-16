@@ -4,7 +4,8 @@ import { onBeforeUnmount, onMounted, reactive, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../services/api'
 import LocationMap from '../components/LocationMap.vue'
-import { getApiErrorMessage } from '../utils/api-error'
+import ErrorState from '../components/ErrorState.vue'
+import { getApiErrorMessage, getApiErrorStatus } from '../utils/api-error'
 
 const router = useRouter()
 const route = useRoute()
@@ -15,7 +16,9 @@ const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
 const isSubmitting = ref(false)
 const isLoadingReport = ref(false)
 const errorMessage = ref('')
+const errorStatus = ref(null)
 const loadErrorMessage = ref('')
+const loadErrorStatus = ref(null)
 const successMessage = ref('')
 const imagePreview = ref('')
 const existingImageUrl = ref('')
@@ -60,6 +63,7 @@ const loadReport = async () => {
 
   isLoadingReport.value = true
   loadErrorMessage.value = ''
+  loadErrorStatus.value = null
   try{
     const { data } = await api.get(`/report-items/${encodeURIComponent(route.params.uuid)}`)
     const report = data?.data
@@ -81,6 +85,7 @@ const loadReport = async () => {
     existingImageUrl.value = report.items_image ? `${baseUrl}${report.items_image}` : ''
   } catch(error){
     loadErrorMessage.value = getApiErrorMessage(error, 'Gagal memuat laporan untuk diedit.')
+    loadErrorStatus.value = getApiErrorStatus(error)
   }
   finally{
     isLoadingReport.value = false
@@ -115,6 +120,7 @@ const handleLocationSelect = ({ latitude, longitude, location }) => {
 
 const handleSubmit = async () => {
   errorMessage.value = ''
+  errorStatus.value = null
   successMessage.value = ''
 
   if(
@@ -164,6 +170,7 @@ const handleSubmit = async () => {
       err,
       'Gagal mengirim laporan. Periksa kembali data Anda.'
     )
+    errorStatus.value = getApiErrorStatus(err)
   }
   finally{
     isSubmitting.value = false
@@ -207,13 +214,13 @@ onMounted(loadReport)
       >
         Memuat laporan...
       </div>
-      <div
+      <ErrorState
         v-else-if="loadErrorMessage"
-        role="alert"
-        class="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-medium text-rose-700"
-      >
-        {{ loadErrorMessage }}
-      </div>
+        :message="loadErrorMessage"
+        :status="loadErrorStatus"
+        retryable
+        @retry="loadReport"
+      />
 
       <!-- Form Card -->
       <form
@@ -222,12 +229,12 @@ onMounted(loadReport)
         class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col gap-6"
       >
         <!-- Alert Messages -->
-        <div
+        <ErrorState
           v-if="errorMessage"
-          class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium"
-        >
-          {{ errorMessage }}
-        </div>
+          :message="errorMessage"
+          :status="errorStatus"
+          compact
+        />
         <div
           v-if="successMessage"
           class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium"

@@ -6,7 +6,8 @@ import { formatDate } from '../utils'
 import { isAuthenticated } from '../services/auth-state'
 import api from '../services/api'
 import LocationMap from '../components/LocationMap.vue'
-import { getApiErrorMessage } from '../utils/api-error'
+import ErrorState from '../components/ErrorState.vue'
+import { getApiErrorMessage, getApiErrorStatus } from '../utils/api-error'
 
 const router = useRouter()
 
@@ -15,6 +16,9 @@ const selectedReport = ref(null)
 const baseUrl = import.meta.env.VITE_API_URL
 const isLoading = ref(false)
 const errorMessage = ref("")
+const errorStatus = ref(null)
+const loadErrorMessage = ref('')
+const loadErrorStatus = ref(null)
 
 const listReport = ref([])
 
@@ -22,7 +26,8 @@ const statuses = ['All', 'Lost', 'Found']
 
 const getReport = async () => {
   isLoading.value = true
-  errorMessage.value = ''
+  loadErrorMessage.value = ''
+  loadErrorStatus.value = null
   try{
     const res = await api('/report-items/user')
     if(!Array.isArray(res.data?.data)){
@@ -31,7 +36,8 @@ const getReport = async () => {
     listReport.value = res.data.data
   } catch(err){
     console.error('Gagal memuat laporan:', err)
-    errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
+    loadErrorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
+    loadErrorStatus.value = getApiErrorStatus(err)
   }
   finally{
     isLoading.value = false
@@ -62,12 +68,14 @@ const toggleStatus = (report) => {
 const deleteReport = async (uuid) => {
   isLoading.value = true
   errorMessage.value = ''
+  errorStatus.value = null
   try{
-    const res = await api.delete(`/report-items/${uuid}`)
-    getReport()
+    await api.delete(`/report-items/${uuid}`)
+    await getReport()
   } catch(err){
-    console.error('Gagal memuat laporan:', err)
-    errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
+    console.error('Gagal menghapus laporan:', err)
+    errorMessage.value = getApiErrorMessage(err, 'Gagal menghapus laporan. Silakan coba lagi.')
+    errorStatus.value = getApiErrorStatus(err)
   }
   finally{
     isLoading.value = false
@@ -135,6 +143,28 @@ onMounted(() => {
     <!-- Main Content -->
     <section class="py-10 px-6 sm:px-12 lg:px-20">
       <div class="max-w-6xl mx-auto flex flex-col gap-8">
+        <div
+          v-if="isLoading"
+          role="status"
+          class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500"
+        >
+          Memuat laporan...
+        </div>
+        <ErrorState
+          v-else-if="loadErrorMessage"
+          :message="loadErrorMessage"
+          :status="loadErrorStatus"
+          retryable
+          @retry="getReport"
+        />
+        <template v-else>
+        <ErrorState
+          v-if="errorMessage"
+          :message="errorMessage"
+          :status="errorStatus"
+          compact
+        />
+
         <!-- Summary Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
@@ -316,6 +346,7 @@ onMounted(() => {
             </div>
           </article>
         </div>
+        </template>
       </div>
     </section>
 
