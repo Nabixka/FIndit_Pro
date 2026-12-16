@@ -85,7 +85,7 @@ const searchLocation = async () => {
   searchResults.value = []
 
   if(!query){
-    searchError.value = 'Masukkan nama tempat atau koordinat terlebih dahulu.'
+    searchError.value = 'Enter a place name or coordinates first.'
     return
   }
 
@@ -96,7 +96,7 @@ const searchLocation = async () => {
     const latitude = Number(coordinateMatch[1])
     const longitude = Number(coordinateMatch[2])
     if(latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180){
-      searchError.value = 'Koordinat harus berada dalam rentang latitude -90–90 dan longitude -180–180.'
+      searchError.value = 'Coordinates must be within latitude -90–90 and longitude -180–180.'
       return
     }
 
@@ -116,24 +116,24 @@ const searchLocation = async () => {
       q: query,
       format: 'jsonv2',
       limit: '5',
-      'accept-language': 'id',
+      'accept-language': 'en',
     })
     const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
       headers: { Accept: 'application/json' },
     })
     if(!response.ok){
-      throw new Error('Layanan pencarian lokasi sedang tidak tersedia.')
+      throw new Error('The location search service is currently unavailable.')
     }
 
     const results = await response.json()
     searchResults.value = results
     if(results.length === 0){
-      searchError.value = 'Lokasi tidak ditemukan. Coba gunakan kata kunci lain.'
+      searchError.value = 'Location not found. Try another search term.'
     }
   }
   catch(error){
     searchError.value =
-      error instanceof Error ? error.message : 'Pencarian lokasi gagal. Silakan coba lagi.'
+      error instanceof Error ? error.message : 'Location search failed. Please try again.'
   }
   finally{
     isSearching.value = false
@@ -151,7 +151,7 @@ const chooseSearchResult = (result) => {
     longitude < -180 ||
     longitude > 180
   ){
-    searchError.value = 'Hasil pencarian memiliki koordinat yang tidak valid.'
+    searchError.value = 'The search result contains invalid coordinates.'
     return
   }
 
@@ -181,7 +181,7 @@ const showDistanceFromMe = () => {
   distanceKm.value = null
 
   if(!navigator.geolocation){
-    distanceError.value = 'Browser ini tidak mendukung akses lokasi.'
+    distanceError.value = 'This browser does not support location access.'
     return
   }
 
@@ -190,7 +190,7 @@ const showDistanceFromMe = () => {
     ({ coords }) => {
       const reportPosition = getPosition()
       if(!reportPosition){
-        distanceError.value = 'Koordinat laporan tidak tersedia.'
+        distanceError.value = 'Report coordinates are unavailable.'
       }
       else{
         distanceKm.value = calculateDistance(
@@ -205,10 +205,10 @@ const showDistanceFromMe = () => {
     (error) => {
       distanceError.value =
         error.code === 1
-          ? 'Izin lokasi ditolak. Izinkan akses lokasi untuk melihat jarak.'
+          ? 'Location permission was denied. Allow location access to see the distance.'
           : error.code === 3
-            ? 'Permintaan lokasi melewati batas waktu. Silakan coba lagi.'
-            : 'Lokasi perangkat tidak dapat ditemukan.'
+            ? 'The location request timed out. Please try again.'
+            : 'Your device location could not be determined.'
       isLocating.value = false
     },
     {
@@ -287,8 +287,8 @@ onBeforeUnmount(() => {
       <input
         v-model="searchQuery"
         type="search"
-        placeholder="Cari tempat atau masukkan lat, lng"
-        aria-label="Cari tempat atau koordinat"
+        placeholder="Search for a place or enter lat, lng"
+        aria-label="Search for a place or coordinates"
         class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-[#60C1E5] focus:outline-none"
       />
       <button
@@ -296,12 +296,12 @@ onBeforeUnmount(() => {
         :disabled="isSearching"
         class="shrink-0 rounded-xl bg-[#60C1E5] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#4eb2d7] disabled:cursor-wait disabled:opacity-60"
       >
-        {{ isSearching ? 'Mencari...' : 'Cari' }}
+        {{ isSearching ? 'Searching...' : 'Search' }}
       </button>
     </form>
 
     <p v-if="selectable" class="-mt-1 text-xs text-slate-500">
-      Pencarian tempat menggunakan OpenStreetMap.
+      Place search is provided by OpenStreetMap.
     </p>
 
     <ErrorState
@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
     <ul
       v-if="searchResults.length"
       class="max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-white"
-      aria-label="Hasil pencarian lokasi"
+      aria-label="Location search results"
     >
       <li v-for="result in searchResults" :key="result.place_id">
         <button
@@ -331,7 +331,7 @@ onBeforeUnmount(() => {
       ref="mapElement"
       class="h-64 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
       :class="selectable ? 'cursor-crosshair' : ''"
-      :aria-label="selectable ? 'Pilih lokasi dengan mengeklik peta' : 'Peta lokasi laporan'"
+      :aria-label="selectable ? 'Choose a location by clicking the map' : 'Report location map'"
     />
 
     <div v-if="showDistance" class="flex flex-col items-start gap-2">
@@ -341,11 +341,11 @@ onBeforeUnmount(() => {
         @click="showDistanceFromMe"
         class="rounded-full bg-[#EDDA5E] px-5 py-2 text-sm font-bold text-slate-900 transition hover:bg-[#e3ce46] disabled:cursor-wait disabled:opacity-60"
       >
-        {{ isLocating ? 'Mencari lokasimu...' : 'Lihat jarak dari lokasiku' }}
+        {{ isLocating ? 'Finding your location...' : 'Show distance from my location' }}
       </button>
       <p v-if="distanceKm !== null" role="status" class="text-sm font-semibold text-[#1B7FA6]">
-        Jarak garis lurus: {{ distanceLabel }}
-        <span class="font-normal text-slate-500">(bukan jarak rute)</span>
+        Straight-line distance: {{ distanceLabel }}
+        <span class="font-normal text-slate-500">(not route distance)</span>
       </p>
       <ErrorState
         v-if="distanceError"

@@ -79,7 +79,7 @@ const icon = computed(() => {
         @click="$emit('retry')"
         class="mt-5 rounded-full bg-[#EDDA5E] px-6 py-2.5 text-sm font-bold text-slate-900 transition hover:bg-[#e3ce46]"
       >
-        Coba lagi
+        Try again
       </button>
     </div>
   </div>

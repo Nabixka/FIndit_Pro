@@ -83,7 +83,7 @@ const getMatchSignals = (match) => [
   ['Gambar', match.signals.image],
   ['Judul', match.signals.title],
   ['Deskripsi', match.signals.description],
-  ['Lokasi', match.signals.location],
+  ['Location', match.signals.location],
 ]
 
 const loadSection = async () => {
@@ -103,7 +103,7 @@ const loadSection = async () => {
       const overviewData = overviewResponse.data?.data
       const reportData = reportsResponse.data?.data
       if(!overviewData || typeof overviewData !== 'object' || !Array.isArray(reportData)){
-        throw new Error('Format data dashboard dari server tidak valid.')
+        throw new Error('The dashboard data returned by the server is invalid.')
       }
       overview.value = overviewData
       recentReports.value = reportData.slice(0, 5)
@@ -111,21 +111,21 @@ const loadSection = async () => {
     else if(activeSection.value === 'reports'){
       const { data } = await api.get('/admin/reports')
       if(!Array.isArray(data?.data)){
-        throw new Error('Format data laporan dari server tidak valid.')
+        throw new Error('The report data returned by the server is invalid.')
       }
       reports.value = data.data
     }
     else if(activeSection.value === 'members'){
       const { data } = await api.get('/admin/members')
       if(!Array.isArray(data?.data)){
-        throw new Error('Format data member dari server tidak valid.')
+        throw new Error('The member data returned by the server is invalid.')
       }
       members.value = data.data
     }
     else if(activeSection.value === 'matches'){
       const { data } = await api.get('/admin/matches')
       if(!Array.isArray(data?.data)){
-        throw new Error('Format data hasil matching dari server tidak valid.')
+        throw new Error('The matching results returned by the server are invalid.')
       }
       matches.value = data.data
     }
@@ -133,7 +133,7 @@ const loadSection = async () => {
   catch(error){
     loadErrorMessage.value = getApiErrorMessage(
       error,
-      `Gagal memuat ${sectionTitle.value.toLowerCase()}.`
+      `Unable to load ${sectionTitle.value.toLowerCase()}.`
     )
     loadErrorStatus.value = getApiErrorStatus(error)
   }
@@ -155,15 +155,15 @@ const sendMatchToUsers = async (match) => {
     })
     const count = data?.data?.recipient_count
     if(!Number.isInteger(count) || count < 1){
-      throw new Error('Format respons pengiriman matching dari server tidak valid.')
+      throw new Error('The matching delivery response from the server is invalid.')
     }
     if(!sentMatchKeys.value.includes(key)){
       sentMatchKeys.value = [...sentMatchKeys.value, key]
     }
-    successMessage.value = `Saran matching dikirim ke ${count} pengguna terkait.`
+    successMessage.value = `The match suggestion was sent to ${count} related users.`
   }
   catch(error){
-    errorMessage.value = getApiErrorMessage(error, 'Gagal mengirim saran matching.')
+    errorMessage.value = getApiErrorMessage(error, 'Unable to send the match suggestion.')
     errorStatus.value = getApiErrorStatus(error)
   }
   finally{
@@ -179,10 +179,10 @@ const updateReportStatus = async (report) => {
     const status = report.status === 'lost' ? 'found' : 'lost'
     await api.patch(`/admin/reports/${report.uuid}/status`, { status })
     report.status = status
-    successMessage.value = 'Status laporan berhasil diperbarui.'
+    successMessage.value = 'Report status updated successfully.'
   }
   catch(error){
-    errorMessage.value = getApiErrorMessage(error, 'Gagal memperbarui status laporan.')
+    errorMessage.value = getApiErrorMessage(error, 'Unable to update the report status.')
     errorStatus.value = getApiErrorStatus(error)
   }
   finally{
@@ -197,7 +197,7 @@ const editReport = (uuid) => {
 const deleteReport = async (report) => {
   if(
     !window.confirm(
-      `Hapus laporan "${report.report_title}"? Tindakan ini tidak dapat dibatalkan.`
+      `Delete the report "${report.report_title}"? This action cannot be undone.`
     )
   ){
     return
@@ -215,10 +215,10 @@ const deleteReport = async (report) => {
       const statusKey = report.status === 'lost' ? 'lost_reports' : 'found_reports'
       overview.value[statusKey] = Math.max(0, Number(overview.value[statusKey]) - 1)
     }
-    successMessage.value = 'Laporan berhasil dihapus.'
+    successMessage.value = 'Report deleted successfully.'
   }
   catch(error){
-    errorMessage.value = getApiErrorMessage(error, 'Gagal menghapus laporan.')
+    errorMessage.value = getApiErrorMessage(error, 'Unable to delete the report.')
     errorStatus.value = getApiErrorStatus(error)
   }
   finally{
@@ -244,10 +244,10 @@ const updateMemberStatus = async (member) => {
         Number(overview.value.inactive_members) + (isActive ? -1 : 1)
       )
     }
-    successMessage.value = `Akun ${member.username} berhasil ${isActive ? 'diaktifkan' : 'dinonaktifkan'}.`
+    successMessage.value = `The account for ${member.username} was ${isActive ? 'activated' : 'deactivated'} successfully.`
   }
   catch(error){
-    errorMessage.value = getApiErrorMessage(error, 'Gagal memperbarui status akun.')
+    errorMessage.value = getApiErrorMessage(error, 'Unable to update the account status.')
     errorStatus.value = getApiErrorStatus(error)
   }
   finally{
@@ -264,10 +264,10 @@ const createAdmin = async () => {
     adminForm.username = ''
     adminForm.email = ''
     adminForm.password = ''
-    successMessage.value = 'Akun admin berhasil dibuat.'
+    successMessage.value = 'Admin account created successfully.'
   }
   catch(error){
-    errorMessage.value = getApiErrorMessage(error, 'Gagal membuat akun admin.')
+    errorMessage.value = getApiErrorMessage(error, 'Unable to create the admin account.')
     errorStatus.value = getApiErrorStatus(error)
   }
   finally{
@@ -296,7 +296,7 @@ onMounted(loadSection)
             Admin <span class="text-[#D4B82A]">Dashboard</span>
           </h1>
           <p class="max-w-xl text-sm text-slate-600">
-            Pantau laporan, kelola akun member, dan jaga informasi FindIt tetap akurat.
+            Monitor reports, manage member accounts, and keep FindIt information accurate.
           </p>
         </div>
 
@@ -354,7 +354,7 @@ onMounted(loadSection)
       </div>
 
       <!-- Skeleton Loading State -->
-      <div v-if="loading && activeSection !== 'matches'" role="status" class="flex flex-col gap-5" aria-label="Memuat data">
+      <div v-if="loading && activeSection !== 'matches'" role="status" class="flex flex-col gap-5" aria-label="Loading data">
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div
             v-for="n in 4"
@@ -422,7 +422,7 @@ onMounted(loadSection)
             </div>
             <p class="mt-3 text-3xl font-extrabold text-[#1E3A4C]">{{ overview?.active_members ?? 0 }}</p>
             <p class="mt-1 text-xs text-slate-500">
-              {{ overview?.inactive_members ?? 0 }} akun nonaktif · {{ overview?.active_admins ?? 0 }} admin
+              {{ overview?.inactive_members ?? 0 }} inactive accounts · {{ overview?.active_admins ?? 0 }} admins
             </p>
           </article>
         </section>
@@ -430,14 +430,14 @@ onMounted(loadSection)
         <section class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
           <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
             <div>
-              <h2 class="font-extrabold text-[#1E3A4C]">Laporan terbaru</h2>
-              <p class="text-xs text-slate-500">Lima laporan yang terakhir dibuat</p>
+              <h2 class="font-extrabold text-[#1E3A4C]">Recent reports</h2>
+              <p class="text-xs text-slate-500">The five most recently created reports</p>
             </div>
             <router-link
               to="/admin/reports"
               class="text-xs font-bold text-[#1B7FA6] hover:underline"
             >
-              Semua laporan
+              All reports
             </router-link>
           </div>
 
@@ -471,7 +471,7 @@ onMounted(loadSection)
             </div>
           </div>
 
-          <p v-else class="px-5 py-10 text-center text-sm text-slate-500">Belum ada laporan.</p>
+          <p v-else class="px-5 py-10 text-center text-sm text-slate-500">There are no reports yet.</p>
         </section>
       </template>
 
@@ -486,7 +486,7 @@ onMounted(loadSection)
             <input
               v-model="reportSearch"
               type="search"
-              placeholder="Cari judul, lokasi, atau pelapor..."
+              placeholder="Search title, location, or reporter..."
               class="w-full rounded-xl border border-slate-200 bg-[#F7FBFD] pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[#60C1E5] transition"
             />
           </div>
@@ -495,7 +495,7 @@ onMounted(loadSection)
             v-model="reportStatus"
             class="rounded-xl border border-slate-200 bg-[#F7FBFD] px-4 py-2.5 text-sm font-medium text-slate-700 outline-none focus:border-[#60C1E5] cursor-pointer"
           >
-            <option value="all">Semua status</option>
+            <option value="all">All statuses</option>
             <option value="lost">LOST</option>
             <option value="found">FOUND</option>
           </select>
@@ -504,7 +504,7 @@ onMounted(loadSection)
             v-model="reportCategory"
             class="rounded-xl border border-slate-200 bg-[#F7FBFD] px-4 py-2.5 text-sm font-medium text-slate-700 outline-none focus:border-[#60C1E5] cursor-pointer"
           >
-            <option value="all">Semua kategori</option>
+            <option value="all">All categories</option>
             <option value="animal">ANIMAL</option>
             <option value="person">PERSON</option>
             <option value="items">ITEMS</option>
@@ -512,7 +512,7 @@ onMounted(loadSection)
           </select>
 
           <span class="text-xs font-semibold text-slate-500 shrink-0 px-1">
-            {{ filteredReports.length }} laporan
+            {{ filteredReports.length }} reports
           </span>
         </div>
 
@@ -563,7 +563,7 @@ onMounted(loadSection)
                 @click="updateReportStatus(report)"
                 class="rounded-xl bg-[#60C1E5]/15 hover:bg-[#60C1E5]/25 px-3.5 py-2 text-xs font-bold text-[#1B7FA6] transition disabled:opacity-50 cursor-pointer"
               >
-                {{ report.status === 'lost' ? 'Tandai Found' : 'Tandai Lost' }}
+                {{ report.status === 'lost' ? 'Mark as Found' : 'Mark as Lost' }}
               </button>
               <button
                 type="button"
@@ -578,7 +578,7 @@ onMounted(loadSection)
                 @click="deleteReport(report)"
                 class="rounded-xl bg-rose-50 hover:bg-rose-100 px-3.5 py-2 text-xs font-bold text-rose-600 transition disabled:opacity-50 cursor-pointer"
               >
-                Hapus
+                Delete
               </button>
             </div>
           </article>
@@ -588,7 +588,7 @@ onMounted(loadSection)
           v-else
           class="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-sm text-slate-500"
         >
-          Tidak ada laporan yang cocok dengan filter.
+          No reports match these filters.
         </div>
       </section>
 
@@ -599,18 +599,18 @@ onMounted(loadSection)
           role="status"
           class="rounded-2xl border border-[#60C1E5]/30 bg-white px-5 py-4 text-sm text-slate-600"
         >
-          <p class="font-bold text-[#1E3A4C]">Menghitung saran kecocokan di server...</p>
+          <p class="font-bold text-[#1E3A4C]">Calculating match suggestions on the server...</p>
           <p class="mt-1 text-xs">
-            Proses pertama kali dapat lebih lama karena server mengunduh model lokal. Halaman tetap
-            dapat digunakan setelah hasil diterima.
+            The first run may take longer while the server downloads the local model. You can
+            continue using this page once the results are ready.
           </p>
         </div>
         <div class="flex flex-col gap-3 rounded-2xl border border-[#60C1E5]/30 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 class="font-extrabold text-[#1E3A4C]">Saran kecocokan LOST–FOUND</h2>
+            <h2 class="font-extrabold text-[#1E3A4C]">LOST–FOUND match suggestions</h2>
             <p class="mt-1 max-w-3xl text-xs leading-relaxed text-slate-500">
-              Model membandingkan gambar, judul, deskripsi, dan lokasi. Skor hanya peringkat kemiripan,
-              bukan probabilitas atau keputusan otomatis—verifikasi setiap pasangan secara manual.
+              The model compares images, titles, descriptions, and locations. Scores rank similarity;
+              they are not probabilities or automated decisions. Verify each pair manually.
             </p>
           </div>
           <button
@@ -620,7 +620,7 @@ onMounted(loadSection)
             class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#60C1E5]/15 px-4 py-2.5 text-xs font-bold text-[#1B7FA6] transition hover:bg-[#60C1E5]/25 disabled:opacity-50"
           >
             <Icon icon="akar-icons:arrow-cycle" />
-            Hitung ulang
+            Recalculate
           </button>
         </div>
 
@@ -663,11 +663,11 @@ onMounted(loadSection)
                   </div>
                 </div>
                 <p class="line-clamp-2 min-h-9 text-xs text-slate-600">
-                  {{ report.report_description || 'Tidak ada deskripsi.' }}
+                  {{ report.report_description || 'No description provided.' }}
                 </p>
                 <p class="mt-2 flex items-start gap-1 text-xs text-slate-500">
                   <Icon icon="akar-icons:location" class="mt-0.5 shrink-0 text-[#60C1E5]" />
-                  <span>{{ report.location || 'Lokasi tidak tersedia' }}</span>
+                  <span>{{ report.location || 'Location unavailable' }}</span>
                 </p>
                 <p class="mt-1 truncate text-[11px] text-slate-400">
                   {{ report.reporter_name }} · {{ formatDate(report.items_time, 'datetime') }}
@@ -683,7 +683,7 @@ onMounted(loadSection)
                 </p>
               </div>
               <p v-if="match.signals.distance_km !== null" class="col-span-2 text-[11px] text-slate-500 sm:col-span-4">
-                Jarak koordinat: {{ match.signals.distance_km }} km
+                Coordinate distance: {{ match.signals.distance_km }} km
               </p>
               <button
                 type="button"
@@ -695,8 +695,8 @@ onMounted(loadSection)
                   actionId === `match:${getMatchKey(match)}`
                     ? 'Mengirim...'
                     : sentMatchKeys.includes(getMatchKey(match))
-                      ? 'Kirim ulang ke pengguna'
-                      : 'Kirim saran ke kedua pengguna'
+                      ? 'Resend to users'
+                      : 'Send suggestion to both users'
                 }}
               </button>
             </footer>
@@ -707,7 +707,7 @@ onMounted(loadSection)
           v-else-if="!loading"
           class="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-sm text-slate-500"
         >
-          Belum ada pasangan LOST–FOUND dengan skor yang cukup untuk ditampilkan.
+          No LOST–FOUND pairs have a high enough score to display.
         </div>
       </section>
 
@@ -718,8 +718,8 @@ onMounted(loadSection)
       >
         <div class="flex flex-col justify-between gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center">
           <div>
-            <h2 class="font-extrabold text-[#1E3A4C]">Akun member</h2>
-            <p class="text-xs text-slate-500">Nonaktifkan akun tanpa menghapus laporan pemiliknya.</p>
+            <h2 class="font-extrabold text-[#1E3A4C]">Member accounts</h2>
+            <p class="text-xs text-slate-500">Deactivate accounts without deleting their owners' reports.</p>
           </div>
           <div class="relative w-full sm:w-72">
             <Icon
@@ -729,7 +729,7 @@ onMounted(loadSection)
             <input
               v-model="memberSearch"
               type="search"
-              placeholder="Cari username atau email..."
+              placeholder="Search username or email..."
               class="w-full rounded-xl border border-slate-200 bg-[#F7FBFD] pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[#60C1E5] transition"
             />
           </div>
@@ -745,7 +745,7 @@ onMounted(loadSection)
               <p class="font-bold text-[#1E3A4C]">{{ member.username }}</p>
               <p class="text-xs text-slate-500">{{ member.email }}</p>
               <p class="mt-1 text-[11px] text-slate-400">
-                Bergabung {{ formatDate(member.created_at, 'date') }}
+                Joined {{ formatDate(member.created_at, 'date') }}
               </p>
             </div>
             <div class="flex items-center gap-3">
@@ -770,13 +770,13 @@ onMounted(loadSection)
                     : 'bg-[#EDDA5E] text-slate-900 hover:bg-[#e3ce46]'
                 "
               >
-                {{ member.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                {{ member.is_active ? 'Deactivate' : 'Activate' }}
               </button>
             </div>
           </div>
         </div>
 
-        <p v-else class="p-10 text-center text-sm text-slate-500">Tidak ada member yang cocok.</p>
+        <p v-else class="p-10 text-center text-sm text-slate-500">No matching members found.</p>
       </section>
 
       <!-- ADD ADMIN SECTION -->
@@ -786,9 +786,9 @@ onMounted(loadSection)
       >
         <div class="mb-6">
           <span class="text-xs font-bold uppercase tracking-widest text-[#1B7FA6]">Admin accounts</span>
-          <h2 class="mt-1 text-2xl font-extrabold text-[#1E3A4C]">Buat akun admin</h2>
+          <h2 class="mt-1 text-2xl font-extrabold text-[#1E3A4C]">Create an admin account</h2>
           <p class="mt-1.5 text-sm text-slate-500">
-            Endpoint ini hanya dapat digunakan oleh admin yang sedang login.
+            This endpoint is only available to admins who are currently signed in.
           </p>
         </div>
 
@@ -831,7 +831,7 @@ onMounted(loadSection)
             :disabled="actionId === 'create-admin'"
             class="mt-2 rounded-full bg-[#EDDA5E] px-6 py-3.5 font-bold text-sm text-slate-900 shadow-sm shadow-[#EDDA5E]/40 transition hover:bg-[#e3ce46] disabled:opacity-50 cursor-pointer"
           >
-            {{ actionId === 'create-admin' ? 'Membuat akun...' : 'Buat Admin' }}
+            {{ actionId === 'create-admin' ? 'Creating account...' : 'Create Admin' }}
           </button>
         </form>
       </section>

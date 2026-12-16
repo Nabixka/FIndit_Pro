@@ -13,23 +13,23 @@ export const getApiErrorMessage = (error, fallback) => {
   const serverMessage = error?.response?.data?.message
 
   if(status === 401){
-    return 'Sesi login berakhir. Silakan login kembali.'
+    return 'Your session has expired. Please sign in again.'
   }
   if(status === 403){
-    return 'Anda tidak memiliki izin untuk melakukan tindakan ini.'
+    return 'You are not authorized to perform this action.'
   }
   if(status === 429){
-    return 'Terlalu banyak permintaan. Silakan coba beberapa saat lagi.'
+    return 'Too many requests. Please try again in a few moments.'
   }
   if(status >= 500){
-    return 'Server sedang mengalami gangguan. Silakan coba beberapa saat lagi.'
+    return 'The server is experiencing issues. Please try again shortly.'
   }
 
   if(typeof serverMessage === 'string' && serverMessage.trim()){
     return serverMessage
   }
   if(!error?.response && (error?.request || error?.code === 'ERR_NETWORK')){
-    return 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.'
+    return 'Unable to connect to the server. Check your internet connection.'
   }
   if(error instanceof Error && !error?.response && error.message){
     return error.message

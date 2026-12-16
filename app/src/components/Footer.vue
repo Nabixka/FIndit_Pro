@@ -11,7 +11,7 @@ const quickLinks = [
 ]
 
 const categories = [
-  { name: 'Semua Laporan', path: '/report-items' },
+  { name: 'All Reports', path: '/report-items' },
   { name: 'Animal', path: '/report-items' },
   { name: 'Person', path: '/report-items' },
   { name: 'Items', path: '/report-items' }

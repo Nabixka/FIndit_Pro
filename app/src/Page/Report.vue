@@ -14,7 +14,7 @@ const route = useRoute()
 const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
 
 const searchQuery = ref('')
-const activeCategory = ref('Semua')
+const activeCategory = ref('All')
 const activeStatus = ref('All')
 const selectedReport = ref(null)
 const listReport = ref([])
@@ -26,7 +26,7 @@ const errorMessage = ref('')
 const errorStatus = ref(null)
 let detailRequestId = 0
 
-const categories = ['Semua', 'Animal', 'Person', 'Items']
+const categories = ['All', 'Animal', 'Person', 'Items']
 const statuses = ['All', 'Lost', 'Found']
 
 const getImageSrc = (imagePath) => {
@@ -47,13 +47,13 @@ const getReport = async () => {
   try{
     const res = await api('/report-items')
     if(!Array.isArray(res.data?.data)){
-      throw new Error('Format data laporan dari server tidak valid.')
+      throw new Error('The report data returned by the server is invalid.')
     }
     listReport.value = res.data.data
   }
   catch(err){
-    console.error('Gagal memuat laporan:', err)
-    errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
+    console.error('Failed to load reports:', err)
+    errorMessage.value = getApiErrorMessage(err, 'Unable to load reports. Please try again.')
     errorStatus.value = getApiErrorStatus(err)
   }
   finally{
@@ -64,7 +64,7 @@ const getReport = async () => {
 const filteredReports = computed(() => {
   return listReport.value.filter((item) => {
     const matchCategory =
-      activeCategory.value === 'Semua' ||
+      activeCategory.value === 'All' ||
       item.category.toLowerCase() === activeCategory.value.toLowerCase()
 
     const matchStatus =
@@ -84,7 +84,7 @@ const filteredReports = computed(() => {
 
 const resetFilters = () => {
   searchQuery.value = ''
-  activeCategory.value = 'Semua'
+  activeCategory.value = 'All'
   activeStatus.value = 'All'
 }
 
@@ -134,13 +134,13 @@ const openReportFromRoute = async (reportUuid) => {
       return
     }
     if(!data?.data || data.data.uuid !== reportUuid){
-      throw new Error('Detail laporan dari server tidak valid.')
+      throw new Error('The report details returned by the server are invalid.')
     }
     selectedReport.value = data.data
   }
   catch(error){
     if(requestId === detailRequestId){
-      detailError.value = getApiErrorMessage(error, 'Gagal memuat detail laporan.')
+      detailError.value = getApiErrorMessage(error, 'Unable to load report details.')
       detailErrorStatus.value = getApiErrorStatus(error)
     }
   }
@@ -266,7 +266,7 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
           role="status"
           class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-500"
         >
-          Memuat laporan...
+          Loading reports...
         </div>
 
         <ErrorState
@@ -289,7 +289,7 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
           </div>
           <h3 class="font-bold text-lg text-[#1E3A4C]">No matching reports found</h3>
           <p class="text-sm text-slate-500 max-w-md">
-            Try changing your search keyword, status, or category filter to see more items.
+            Try changing your search term, status, or category filter to find more items.
           </p>
           <button
             @click="resetFilters"
@@ -363,12 +363,12 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
       v-if="detailLoading || detailError"
       role="dialog"
       aria-modal="true"
-      aria-label="Detail laporan"
+      aria-label="Report details"
       class="fixed inset-0 z-10001 flex items-center justify-center bg-slate-900/50 p-4"
     >
       <div class="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
         <p v-if="detailLoading" role="status" class="text-sm text-slate-600">
-          Memuat detail laporan...
+          Loading report details...
         </p>
         <template v-else>
           <ErrorState :message="detailError" :status="detailErrorStatus" compact />
@@ -377,7 +377,7 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
             @click="closeDetail"
             class="mt-4 rounded-full bg-[#EDDA5E] px-5 py-2 text-sm font-bold text-slate-900 hover:bg-[#e3ce46]"
           >
-            Tutup
+            Close
           </button>
         </template>
       </div>
@@ -448,7 +448,7 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
           </div>
 
           <section>
-            <h4 class="mb-2 text-sm font-bold text-[#1E3A4C]">Lokasi di peta</h4>
+            <h4 class="mb-2 text-sm font-bold text-[#1E3A4C]">Location on the map</h4>
             <LocationMap
               v-if="selectedReport.latitude != null && selectedReport.longitude != null"
               :latitude="selectedReport.latitude"
@@ -456,7 +456,7 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
               show-distance
             />
             <p v-else class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
-              Peta belum tersedia untuk laporan ini.
+              A map is not available for this report.
             </p>
           </section>
 

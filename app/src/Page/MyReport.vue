@@ -31,12 +31,12 @@ const getReport = async () => {
   try{
     const res = await api('/report-items/user')
     if(!Array.isArray(res.data?.data)){
-      throw new Error('Format data laporan dari server tidak valid.')
+      throw new Error('The report data returned by the server is invalid.')
     }
     listReport.value = res.data.data
   } catch(err){
-    console.error('Gagal memuat laporan:', err)
-    loadErrorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
+    console.error('Failed to load reports:', err)
+    loadErrorMessage.value = getApiErrorMessage(err, 'Unable to load reports. Please try again.')
     loadErrorStatus.value = getApiErrorStatus(err)
   }
   finally{
@@ -73,8 +73,8 @@ const deleteReport = async (uuid) => {
     await api.delete(`/report-items/${uuid}`)
     await getReport()
   } catch(err){
-    console.error('Gagal menghapus laporan:', err)
-    errorMessage.value = getApiErrorMessage(err, 'Gagal menghapus laporan. Silakan coba lagi.')
+    console.error('Failed to delete the report:', err)
+    errorMessage.value = getApiErrorMessage(err, 'Unable to delete the report. Please try again.')
     errorStatus.value = getApiErrorStatus(err)
   }
   finally{
@@ -148,7 +148,7 @@ onMounted(() => {
           role="status"
           class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500"
         >
-          Memuat laporan...
+          Loading reports...
         </div>
         <ErrorState
           v-else-if="loadErrorMessage"
@@ -411,7 +411,7 @@ onMounted(() => {
           </div>
 
           <section>
-            <h4 class="mb-2 text-sm font-bold text-[#1E3A4C]">Lokasi di peta</h4>
+            <h4 class="mb-2 text-sm font-bold text-[#1E3A4C]">Location on the map</h4>
             <LocationMap
               v-if="selectedReport.latitude != null && selectedReport.longitude != null"
               :latitude="selectedReport.latitude"
@@ -419,7 +419,7 @@ onMounted(() => {
               show-distance
             />
             <p v-else class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
-              Peta belum tersedia untuk laporan ini.
+              A map is not available for this report.
             </p>
           </section>
 

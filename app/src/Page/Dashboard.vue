@@ -13,12 +13,12 @@ const router = useRouter()
 const isLoading = ref(false)
 const errorMessage = ref('')
 const errorStatus = ref(null)
-const activeButton = ref('Semua')
+const activeButton = ref('All')
 const selectedReport = ref(null)
 const baseUrl = import.meta.env.VITE_API_URL
 
 const listButton = ref([
-  { name: 'Semua', category: 'all' },
+  { name: 'All', category: 'all' },
   { name: 'Animal', category: 'animal' },
   { name: 'Person', category: 'person' },
   { name: 'Items', category: 'items' },
@@ -28,7 +28,7 @@ const filteredReports = computed(() => {
   if(!Array.isArray(listReport.value)){
     return []
   }
-  if(activeButton.value === 'Semua'){
+  if(activeButton.value === 'All'){
     return listReport.value
   }
 
@@ -44,12 +44,12 @@ const getReport = async () => {
   try{
     const res = await api('/report-items')
     if(!Array.isArray(res.data?.data)){
-      throw new Error('Format data laporan dari server tidak valid.')
+      throw new Error('The report data returned by the server is invalid.')
     }
     listReport.value = res.data.data
   } catch(err){
-    console.error('Gagal memuat laporan:', err)
-    errorMessage.value = getApiErrorMessage(err, 'Gagal memuat laporan. Silakan coba lagi.')
+    console.error('Failed to load reports:', err)
+    errorMessage.value = getApiErrorMessage(err, 'Unable to load reports. Please try again.')
     errorStatus.value = getApiErrorStatus(err)
   }
   finally{
@@ -184,9 +184,9 @@ onMounted(() => {
             v-else-if="filteredReports.length === 0"
             class="w-full max-w-md bg-white rounded-2xl p-8 text-center border border-[#60C1E5]/30 shadow-sm flex flex-col items-center gap-2"
           >
-            <p class="font-semibold text-[#1E3A4C]">Belum ada laporan untuk kategori ini</p>
+            <p class="font-semibold text-[#1E3A4C]">There are no reports in this category yet.</p>
             <p class="text-sm text-slate-500">
-              Coba pilih filter lain atau periksa kembali beberapa saat lagi.
+              Try another filter or check back later.
             </p>
           </div>
 
@@ -320,7 +320,7 @@ onMounted(() => {
           </div>
 
           <section>
-            <h4 class="mb-2 text-sm font-bold text-[#1E3A4C]">Lokasi di peta</h4>
+            <h4 class="mb-2 text-sm font-bold text-[#1E3A4C]">Location on the map</h4>
             <LocationMap
               v-if="selectedReport.latitude != null && selectedReport.longitude != null"
               :latitude="selectedReport.latitude"
@@ -328,7 +328,7 @@ onMounted(() => {
               show-distance
             />
             <p v-else class="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
-              Peta belum tersedia untuk laporan ini.
+              A map is not available for this report.
             </p>
           </section>
 

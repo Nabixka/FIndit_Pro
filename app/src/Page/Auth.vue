@@ -51,15 +51,15 @@ const handleSubmit = async () => {
 
     const accessToken = data?.token ?? data?.data?.token
     if(!accessToken){
-      throw new Error('Server tidak mengirim token login.')
+      throw new Error('The server did not return an authentication token.')
     }
     setAccessToken(accessToken)
 
     if(isLogin.value){
-      successMessage.value = 'Login berhasil! Mengalihkan ke beranda...'
+      successMessage.value = 'Sign-in successful! Redirecting to the home page...'
     }
     else{
-      successMessage.value = 'Registrasi berhasil!'
+      successMessage.value = 'Registration successful!'
     }
 
     const redirect = router.currentRoute.value.query.redirect
@@ -77,7 +77,9 @@ const handleSubmit = async () => {
   catch(err){
     errorMessage.value = getApiErrorMessage(
       err,
-      isLogin.value ? 'Gagal login. Silakan coba lagi.' : 'Gagal mendaftar. Silakan coba lagi.'
+      isLogin.value
+        ? 'Unable to sign in. Please try again.'
+        : 'Unable to register. Please try again.'
     )
     errorStatus.value = getApiErrorStatus(err)
   }
@@ -107,12 +109,12 @@ const handleSubmit = async () => {
           </div>
 
           <h2 class="text-3xl font-extrabold leading-tight mb-4">
-            {{ isLogin ? 'Temukan Kembali Barang Berhargamu.' : 'Jadilah Bagian dari Komunitas Peduli.' }}
+            {{ isLogin ? 'Find Your Belongings Again.' : 'Join a Caring Community.' }}
           </h2>
           <p class="text-white/90 text-sm leading-relaxed">
             {{ isLogin 
-              ? 'Masuk untuk memantau laporan kehilangan, mengelola temuan barang, dan terhubung langsung dengan penemu.' 
-              : 'Daftar sekarang untuk mulai melaporkan barang yang hilang atau membantu mengembalikan barang temuan ke pemiliknya.' 
+              ? 'Sign in to track lost-item reports, manage found items, and connect directly with their finders.'
+              : 'Register to report lost items or help return found belongings to their owners.'
             }}
           </p>
         </div>
@@ -126,7 +128,7 @@ const handleSubmit = async () => {
             <span class="text-xs font-medium text-white/95">Cepat & Terpercaya</span>
           </div>
           <p class="text-xs text-white/85 leading-relaxed">
-            Setiap laporan membantu mempertemukan barang dengan pemilik sahnya lebih cepat.
+            Every report helps reunite belongings with their rightful owners.
           </p>
         </div>
       </div>
@@ -145,7 +147,7 @@ const handleSubmit = async () => {
                 : 'text-slate-500 hover:text-slate-700'
             ]"
           >
-            Masuk
+            Sign in
           </button>
           <button
             type="button"
@@ -157,17 +159,21 @@ const handleSubmit = async () => {
                 : 'text-slate-500 hover:text-slate-700'
             ]"
           >
-            Daftar
+            Register
           </button>
         </div>
 
         <!-- Header Form -->
         <div class="mb-6">
           <h3 class="text-2xl font-bold text-slate-800">
-            {{ isLogin ? 'Masuk ke FindIt' : 'Buat Akun FindIt' }}
+            {{ isLogin ? 'Sign in to FindIt' : 'Create a FindIt Account' }}
           </h3>
           <p class="text-slate-500 text-sm mt-1">
-            {{ isLogin ? 'Gunakan username atau email yang terdaftar.' : 'Isi detail di bawah untuk membuat akun baru.' }}
+            {{
+              isLogin
+                ? 'Use your registered username or email.'
+                : 'Enter your details below to create an account.'
+            }}
           </p>
         </div>
 
@@ -196,13 +202,13 @@ const handleSubmit = async () => {
           <!-- LOGIN: Identifier -->
           <div v-if="isLogin">
             <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Username atau Email
+              Username or Email
             </label>
             <input
               v-model.trim="loginForm.identifier"
               type="text"
               required
-              placeholder="username atau nama@email.com"
+              placeholder="Username or name@example.com"
               class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-sm focus:outline-none focus:bg-white focus:border-[#60C1E5] focus:ring-4 focus:ring-[#60C1E5]/20 transition"
             />
           </div>
@@ -217,14 +223,14 @@ const handleSubmit = async () => {
                 v-model.trim="registerForm.username"
                 type="text"
                 required
-                placeholder="Contoh: budi_santoso"
+                placeholder="Example: alex_smith"
                 class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-sm focus:outline-none focus:bg-white focus:border-[#60C1E5] focus:ring-4 focus:ring-[#60C1E5]/20 transition"
               />
             </div>
 
             <div>
               <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Alamat Email
+                Email Address
               </label>
               <input
                 v-model.trim="registerForm.email"
@@ -240,7 +246,7 @@ const handleSubmit = async () => {
           <div>
             <div class="flex justify-between items-center mb-1.5">
               <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                Kata Sandi
+                Password
               </label>
               <a v-if="isLogin" href="#" class="text-xs font-semibold text-[#3ba3cc] hover:underline">
                 Lupa kata sandi?
@@ -260,14 +266,14 @@ const handleSubmit = async () => {
                 v-model="registerForm.password"
                 :type="showPassword ? 'text' : 'password'"
                 required
-                placeholder="Minimal 6 karakter"
+                placeholder="At least 6 characters"
                 class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-sm focus:outline-none focus:bg-white focus:border-[#60C1E5] focus:ring-4 focus:ring-[#60C1E5]/20 transition pr-11"
               />
               <button
                 type="button"
                 @click="showPassword = !showPassword"
                 class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none cursor-pointer"
-                title="Tampilkan/Sembunyikan Sandi"
+                title="Show/Hide Password"
               >
                 <svg v-if="!showPassword" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -287,19 +293,21 @@ const handleSubmit = async () => {
             class="w-full py-3.5 px-4 bg-[#EDDA5E] hover:bg-[#e5cf43] disabled:opacity-60 active:scale-[0.99] text-slate-900 font-bold text-sm rounded-xl shadow-md shadow-[#EDDA5E]/30 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer mt-4"
           >
             <span v-if="isLoading" class="w-4 h-4 border-2 border-slate-900 border-t-transparent rounded-full animate-spin"></span>
-            <span>{{ isLoading ? 'Memproses...' : (isLogin ? 'Masuk ke FindIt' : 'Daftar Sekarang') }}</span>
+            <span>{{
+              isLoading ? 'Processing...' : (isLogin ? 'Sign in to FindIt' : 'Register Now')
+            }}</span>
           </button>
         </form>
 
         <!-- Footer Toggle Link -->
         <p class="text-center text-xs text-slate-500 mt-8">
-          {{ isLogin ? 'Belum punya akun FindIt?' : 'Sudah punya akun FindIt?' }}
+          {{ isLogin ? "Don't have a FindIt account?" : 'Already have a FindIt account?' }}
           <button
             type="button"
             @click="switchMode(!isLogin)"
             class="font-bold text-[#3ba3cc] hover:underline ml-1 cursor-pointer"
           >
-            {{ isLogin ? 'Daftar di sini' : 'Masuk di sini' }}
+            {{ isLogin ? 'Register here' : 'Sign in here' }}
           </button>
         </p>
       </div>

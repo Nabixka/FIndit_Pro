@@ -73,7 +73,7 @@ api.interceptors.response.use(
 
         const newAccessToken = res.data?.token || res.data?.access_token || res.data?.data?.token
         if(!newAccessToken){
-          throw new Error('Token baru tidak ditemukan dari response refresh')
+          throw new Error('The refreshed access token was not found in the response.')
         }
 
         setAccessToken(newAccessToken)

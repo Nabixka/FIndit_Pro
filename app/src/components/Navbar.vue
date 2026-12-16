@@ -32,12 +32,12 @@ const loadNotifications = async () => {
   try{
     const { data } = await api.get('/notifications')
     if(!Array.isArray(data?.data)){
-      throw new Error('Format data notifikasi dari server tidak valid.')
+      throw new Error('The notifications returned by the server are invalid.')
     }
     notifications.value = data.data
   }
   catch(error){
-    notificationsError.value = getApiErrorMessage(error, 'Gagal memuat notifikasi.')
+    notificationsError.value = getApiErrorMessage(error, 'Unable to load notifications.')
     notificationsErrorStatus.value = getApiErrorStatus(error)
   }
   finally{
@@ -55,7 +55,7 @@ const markNotificationRead = async (notification) => {
     notification.is_read = true
   }
   catch(error){
-    notificationsError.value = getApiErrorMessage(error, 'Gagal memperbarui notifikasi.')
+    notificationsError.value = getApiErrorMessage(error, 'Unable to update the notification.')
     notificationsErrorStatus.value = getApiErrorStatus(error)
   }
 }
@@ -147,7 +147,7 @@ const closeMenu = () => {
       <div v-if="isAuthenticated && userRole === 'member'" class="relative">
         <button
           type="button"
-          aria-label="Notifikasi"
+          aria-label="Notifications"
           :aria-expanded="notificationsOpen"
           @click="toggleNotifications"
           class="relative flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:bg-white/15"
@@ -163,18 +163,18 @@ const closeMenu = () => {
 
         <section
           v-if="notificationsOpen"
-          aria-label="Notifikasi matching"
+          aria-label="Match notifications"
           class="fixed left-3 right-3 top-16 z-50 max-h-[75vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-3 sm:w-96"
         >
           <div class="mb-3 flex items-center justify-between gap-2">
-            <h2 class="font-extrabold text-[#1E3A4C]">Notifikasi</h2>
+            <h2 class="font-extrabold text-[#1E3A4C]">Notifications</h2>
             <button
               type="button"
               @click="loadNotifications"
               :disabled="notificationsLoading"
               class="text-xs font-bold text-[#1B7FA6] hover:underline disabled:opacity-50"
             >
-              Muat ulang
+              Refresh
             </button>
           </div>
 
@@ -186,13 +186,13 @@ const closeMenu = () => {
             class="mb-3"
           />
           <p v-if="notificationsLoading" role="status" class="py-4 text-center text-xs text-slate-500">
-            Memuat notifikasi...
+            Loading notifications...
           </p>
           <p
             v-else-if="!notifications.length"
             class="py-6 text-center text-xs text-slate-500"
           >
-            Belum ada saran matching dari admin.
+            No match suggestions from the admin yet.
           </p>
 
           <article
@@ -202,7 +202,7 @@ const closeMenu = () => {
             :class="notification.is_read ? 'border-slate-100 bg-white' : 'border-[#60C1E5]/40 bg-[#60C1E5]/10'"
           >
             <div class="flex items-start justify-between gap-2">
-              <p class="text-xs font-extrabold text-[#1E3A4C]">Saran kecocokan laporan</p>
+              <p class="text-xs font-extrabold text-[#1E3A4C]">Report match suggestion</p>
               <span class="shrink-0 text-[10px] text-slate-400">
                 {{ formatDate(notification.created_at, 'datetime') }}
               </span>
@@ -230,7 +230,7 @@ const closeMenu = () => {
               @click="markNotificationRead(notification)"
               class="mt-2 text-[11px] font-bold text-[#1B7FA6] hover:underline"
             >
-              Tandai sudah dibaca
+              Mark as read
             </button>
           </article>
         </section>

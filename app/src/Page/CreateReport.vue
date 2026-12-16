@@ -68,7 +68,7 @@ const loadReport = async () => {
     const { data } = await api.get(`/report-items/${encodeURIComponent(route.params.uuid)}`)
     const report = data?.data
     if(!report){
-      throw new Error('Data laporan tidak ditemukan.')
+      throw new Error('The report could not be found.')
     }
 
     form.report_title = report.report_title ?? ''
@@ -84,7 +84,7 @@ const loadReport = async () => {
     form.items_time = toDateTimeLocal(report.items_time)
     existingImageUrl.value = report.items_image ? `${baseUrl}${report.items_image}` : ''
   } catch(error){
-    loadErrorMessage.value = getApiErrorMessage(error, 'Gagal memuat laporan untuk diedit.')
+    loadErrorMessage.value = getApiErrorMessage(error, 'Unable to load the report for editing.')
     loadErrorStatus.value = getApiErrorStatus(error)
   }
   finally{
@@ -130,7 +130,7 @@ const handleSubmit = async () => {
     form.latitude === null ||
     form.longitude === null
   ){
-    errorMessage.value = 'Judul laporan, lokasi, titik peta, dan waktu kejadian wajib diisi.'
+    errorMessage.value = 'Report title, location, map point, and date and time are required.'
     return
   }
 
@@ -163,12 +163,14 @@ const handleSubmit = async () => {
       await api.post('/report-items', payload, config)
     }
 
-    successMessage.value = isEditing.value ? 'Laporan berhasil diperbarui!' : 'Laporan berhasil dikirim!'
+    successMessage.value = isEditing.value
+      ? 'Report updated successfully!'
+      : 'Report submitted successfully!'
     router.push(isEditing.value ? returnPath.value : '/report-items')
   } catch(err){
     errorMessage.value = getApiErrorMessage(
       err,
-      'Gagal mengirim laporan. Periksa kembali data Anda.'
+      'Unable to submit the report. Please review your information.'
     )
     errorStatus.value = getApiErrorStatus(err)
   }
@@ -203,7 +205,11 @@ onMounted(loadReport)
           {{ isEditing ? 'Edit' : 'Create' }} <span class="text-[#D4B82A]">Report</span>
         </h1>
         <p class="text-sm sm:text-base text-slate-600">
-          {{ isEditing ? 'Perbarui detail laporan Anda.' : 'Fill in the item details below to post a lost or found report to the community.' }}
+          {{
+            isEditing
+              ? 'Update your report details.'
+              : 'Fill in the item details below to post a lost or found report to the community.'
+          }}
         </p>
       </div>
 
@@ -212,7 +218,7 @@ onMounted(loadReport)
         role="status"
         class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500"
       >
-        Memuat laporan...
+        Loading report...
       </div>
       <ErrorState
         v-else-if="loadErrorMessage"
@@ -276,7 +282,7 @@ onMounted(loadReport)
               v-model="form.report_title"
               type="text"
               required
-              placeholder="Contoh: Dompet Kulit Cokelat atau Kucing Persia Putih"
+              placeholder="Example: Brown leather wallet or white Persian cat"
               class="w-full px-4 py-2.5 rounded-xl bg-[#F7FBFD] border border-slate-200 text-sm focus:outline-none focus:border-[#60C1E5] transition"
             />
           </div>
@@ -306,7 +312,7 @@ onMounted(loadReport)
             id="report_description"
             v-model="form.report_description"
             rows="4"
-            placeholder="Jelaskan ciri-ciri khusus, warna, merek, atau kondisi barang/hewan/orang..."
+            placeholder="Describe identifying features, color, brand, or condition..."
             class="w-full px-4 py-2.5 rounded-xl bg-[#F7FBFD] border border-slate-200 text-sm focus:outline-none focus:border-[#60C1E5] transition resize-y"
           />
         </div>
@@ -327,7 +333,7 @@ onMounted(loadReport)
                 v-model="form.location"
                 type="text"
                 required
-                placeholder="Contoh: Stasiun Sudirman, Jakarta"
+                placeholder="Example: Sudirman Station, Jakarta"
                 class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F7FBFD] border border-slate-200 text-sm focus:outline-none focus:border-[#60C1E5] transition"
               />
             </div>
@@ -353,7 +359,7 @@ onMounted(loadReport)
               Choose a point on the map <span class="text-rose-500">*</span>
             </label>
             <p class="mt-1 text-xs text-slate-500">
-              Klik peta untuk menandai lokasi kejadian. Geser atau zoom peta untuk menemukan titik yang tepat.
+              Click the map to mark where it happened. Pan or zoom to find the exact location.
             </p>
           </div>
           <LocationMap
@@ -363,9 +369,9 @@ onMounted(loadReport)
             @select="handleLocationSelect"
           />
           <p v-if="form.latitude !== null" class="text-xs text-[#1B7FA6]" aria-live="polite">
-            Koordinat dipilih: {{ form.latitude.toFixed(5) }}, {{ form.longitude.toFixed(5) }}
+            Selected coordinates: {{ form.latitude.toFixed(5) }}, {{ form.longitude.toFixed(5) }}
           </p>
-          <p v-else class="text-xs text-slate-500">Belum ada titik peta yang dipilih.</p>
+          <p v-else class="text-xs text-slate-500">No map point selected yet.</p>
         </div>
 
         <!-- Reward -->
@@ -377,7 +383,7 @@ onMounted(loadReport)
             id="reward"
             v-model="form.reward"
             type="text"
-            placeholder="Contoh: Rp100.000 atau Treat untuk kucing"
+            placeholder="Example: Rp100,000 or a treat for a cat"
             class="w-full px-4 py-2.5 rounded-xl bg-[#F7FBFD] border border-slate-200 text-sm focus:outline-none focus:border-[#60C1E5] transition"
           />
         </div>
@@ -405,9 +411,9 @@ onMounted(loadReport)
                 <Icon icon="akar-icons:image" class="text-xl" />
               </div>
               <p class="text-sm font-semibold text-[#1E3A4C]">
-                Klik untuk memilih foto atau tarik file ke sini
+                Click to choose a photo or drag a file here
               </p>
-              <p class="text-xs text-slate-500">PNG, JPG, atau WEBP (maks. ukuran sesuai server)</p>
+              <p class="text-xs text-slate-500">PNG, JPG, or WEBP (maximum size depends on the server)</p>
             </div>
           </div>
 
@@ -415,7 +421,7 @@ onMounted(loadReport)
             v-else
             class="relative aspect-video w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
           >
-            <img :src="imagePreview || existingImageUrl" alt="Preview laporan" class="w-full h-full object-cover" />
+            <img :src="imagePreview || existingImageUrl" alt="Report photo preview" class="w-full h-full object-cover" />
             <button
               v-if="imagePreview"
               type="button"

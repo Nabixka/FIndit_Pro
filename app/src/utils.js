@@ -2,7 +2,7 @@
 export function formatDate(
   input,
   preset = 'date',
-  locale = 'id-ID',
+  locale = 'en-US',
   timeZone = 'Asia/Jakarta'
 ) {
   if(!input){
