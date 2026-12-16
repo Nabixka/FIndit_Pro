@@ -624,7 +624,36 @@ onMounted(loadSection)
           </button>
         </div>
 
-        <div v-if="matches.length" class="grid gap-4 xl:grid-cols-2">
+        <div
+          v-if="loading"
+          role="status"
+          aria-label="Loading match suggestions"
+          class="grid gap-4 xl:grid-cols-2"
+        >
+          <div
+            v-for="n in 4"
+            :key="n"
+            class="animate-pulse overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4"
+          >
+            <div class="mb-4 h-6 w-24 rounded-full bg-[#EDDA5E]/50" />
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div v-for="item in 2" :key="item" class="rounded-xl border border-slate-100 p-3">
+                <div class="mb-3 flex items-center gap-2">
+                  <div class="h-14 w-16 rounded-lg bg-[#60C1E5]/15" />
+                  <div class="flex-1">
+                    <div class="h-3 w-12 rounded bg-slate-200" />
+                    <div class="mt-2 h-4 w-3/4 rounded bg-slate-200" />
+                  </div>
+                </div>
+                <div class="h-3 w-full rounded bg-slate-100" />
+                <div class="mt-2 h-3 w-2/3 rounded bg-slate-100" />
+              </div>
+            </div>
+            <div class="mt-4 h-10 rounded-xl bg-slate-100" />
+          </div>
+        </div>
+
+        <div v-else-if="matches.length" class="grid gap-4 xl:grid-cols-2">
           <article
             v-for="match in matches"
             :key="`${match.lost.uuid}-${match.found.uuid}`"
@@ -693,7 +722,7 @@ onMounted(loadSection)
               >
                 {{
                   actionId === `match:${getMatchKey(match)}`
-                    ? 'Mengirim...'
+                    ? 'Sending...'
                     : sentMatchKeys.includes(getMatchKey(match))
                       ? 'Resend to users'
                       : 'Send suggestion to both users'

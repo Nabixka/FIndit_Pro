@@ -216,9 +216,24 @@ onMounted(loadReport)
       <div
         v-if="isLoadingReport"
         role="status"
-        class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500"
+        aria-label="Loading report"
+        class="animate-pulse rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8"
       >
-        Loading report...
+        <div class="mb-6 h-7 w-48 rounded bg-slate-200" />
+        <div class="grid gap-5">
+          <div v-for="n in 4" :key="n">
+            <div class="mb-2 h-4 w-28 rounded bg-slate-200" />
+            <div class="h-11 w-full rounded-xl bg-slate-100" />
+          </div>
+          <div>
+            <div class="mb-2 h-4 w-36 rounded bg-slate-200" />
+            <div class="h-64 w-full rounded-xl bg-slate-100" />
+          </div>
+          <div>
+            <div class="mb-2 h-4 w-24 rounded bg-slate-200" />
+            <div class="h-32 w-full rounded-xl bg-slate-100" />
+          </div>
+        </div>
       </div>
       <ErrorState
         v-else-if="loadErrorMessage"

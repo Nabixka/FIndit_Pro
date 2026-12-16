@@ -185,11 +185,20 @@ const closeMenu = () => {
             compact
             class="mb-3"
           />
-          <p v-if="notificationsLoading" role="status" class="py-4 text-center text-xs text-slate-500">
-            Loading notifications...
-          </p>
+          <div
+            v-if="notificationsLoading"
+            role="status"
+            aria-label="Loading notifications"
+            class="flex flex-col gap-2"
+          >
+            <div v-for="n in 2" :key="n" class="animate-pulse rounded-xl border border-slate-100 p-3">
+              <div class="h-3 w-40 rounded bg-slate-200" />
+              <div class="mt-3 h-3 w-3/4 rounded bg-slate-100" />
+              <div class="mt-2 h-3 w-1/2 rounded bg-slate-100" />
+            </div>
+          </div>
           <p
-            v-else-if="!notifications.length"
+            v-else-if="!notificationsError && !notifications.length"
             class="py-6 text-center text-xs text-slate-500"
           >
             No match suggestions from the admin yet.

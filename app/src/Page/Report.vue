@@ -264,9 +264,23 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
         <div
           v-if="isLoading"
           role="status"
-          class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-500"
+          aria-label="Loading reports"
+          class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
         >
-          Loading reports...
+          <div
+            v-for="n in 6"
+            :key="n"
+            class="animate-pulse rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
+          >
+            <div class="aspect-video w-full rounded-xl bg-[#60C1E5]/15" />
+            <div class="mt-4 h-5 w-3/4 rounded bg-slate-200" />
+            <div class="mt-2 h-3.5 w-full rounded bg-slate-100" />
+            <div class="mt-2 h-3.5 w-2/3 rounded bg-slate-100" />
+            <div class="mt-4 border-t border-slate-100 pt-3">
+              <div class="h-3 w-1/2 rounded bg-slate-100" />
+              <div class="mt-2 h-3 w-1/3 rounded bg-slate-100" />
+            </div>
+          </div>
         </div>
 
         <ErrorState
@@ -367,9 +381,17 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
       class="fixed inset-0 z-10001 flex items-center justify-center bg-slate-900/50 p-4"
     >
       <div class="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
-        <p v-if="detailLoading" role="status" class="text-sm text-slate-600">
-          Loading report details...
-        </p>
+        <div
+          v-if="detailLoading"
+          role="status"
+          aria-label="Loading report details"
+          class="animate-pulse"
+        >
+          <div class="mx-auto h-14 w-14 rounded-full bg-[#60C1E5]/15" />
+          <div class="mx-auto mt-4 h-4 w-3/4 rounded bg-slate-200" />
+          <div class="mt-3 h-3 w-full rounded bg-slate-100" />
+          <div class="mx-auto mt-2 h-3 w-2/3 rounded bg-slate-100" />
+        </div>
         <template v-else>
           <ErrorState :message="detailError" :status="detailErrorStatus" compact />
           <button

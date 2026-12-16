@@ -146,9 +146,35 @@ onMounted(() => {
         <div
           v-if="isLoading"
           role="status"
-          class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500"
+          aria-label="Loading reports"
+          class="flex flex-col gap-8"
         >
-          Loading reports...
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div
+              v-for="n in 3"
+              :key="`summary-${n}`"
+              class="animate-pulse rounded-2xl border border-slate-200/80 bg-white p-5"
+            >
+              <div class="h-3 w-24 rounded bg-slate-200" />
+              <div class="mt-3 h-8 w-16 rounded bg-[#60C1E5]/20" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <div class="h-10 w-48 animate-pulse rounded-2xl bg-slate-200" />
+            <div class="h-4 w-24 animate-pulse rounded bg-slate-200" />
+          </div>
+          <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              v-for="n in 6"
+              :key="`report-${n}`"
+              class="animate-pulse rounded-2xl border border-slate-200/80 bg-white p-4"
+            >
+              <div class="aspect-video w-full rounded-xl bg-[#60C1E5]/15" />
+              <div class="mt-4 h-5 w-3/4 rounded bg-slate-200" />
+              <div class="mt-2 h-3.5 w-full rounded bg-slate-100" />
+              <div class="mt-2 h-3.5 w-2/3 rounded bg-slate-100" />
+            </div>
+          </div>
         </div>
         <ErrorState
           v-else-if="loadErrorMessage"
