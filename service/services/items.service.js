@@ -3,12 +3,21 @@ import { v7 as uuidv7 } from 'uuid'
 import { parseCoordinates, parseItemsTime } from "../utils.js"
 
 // Get All Report
-const getAllReportService = () =>
-    getAllReportModel()
+const JAKARTA = { latitude: -6.2088, longitude: 106.8456 }
+
+const getAllReportService = (latitude, longitude) =>
+    getAllReportModel(
+        latitude == null ? JAKARTA.latitude : latitude,
+        longitude == null ? JAKARTA.longitude : longitude
+    )
 
 // Get Item By Category
-const getitemsByCategoryService = (category) => 
-    getitemsByCategoryModel(category.trim().toLowerCase())
+const getitemsByCategoryService = (category, latitude, longitude) => 
+    getitemsByCategoryModel(
+        category.trim().toLowerCase(),
+        latitude == null ? JAKARTA.latitude : latitude,
+        longitude == null ? JAKARTA.longitude : longitude
+    )
 
 
 // Get One Report

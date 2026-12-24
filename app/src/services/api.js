@@ -3,6 +3,19 @@ import { clearAccessToken, setAccessToken } from './auth-state'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
 
+const DEVICE_ID_KEY = 'findit_device_id'
+const getDeviceId = () => {
+  let deviceId = localStorage.getItem(DEVICE_ID_KEY)
+  if(!deviceId){
+    deviceId =
+      typeof crypto?.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `device-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    localStorage.setItem(DEVICE_ID_KEY, deviceId)
+  }
+  return deviceId
+}
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
@@ -14,6 +27,7 @@ const api = axios.create({
 // Interceptors so Request always give token
 api.interceptors.request.use(
   (config) => {
+    config.headers['X-Device-Id'] = getDeviceId()
     const token = localStorage.getItem('access_token')
     if(token){
       config.headers.Authorization = `Bearer ${token}`

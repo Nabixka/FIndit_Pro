@@ -3,8 +3,16 @@ import { createReportService, deleteReportService, getAllReportService, getitems
 // Get All Item
 const getAllItemController = async (req, res) => {
     try{
-        // Call getItemsWithLimitService
-        const result = await getAllReportService()
+        const latitude = req.query.latitude == null ? null : Number(req.query.latitude)
+        const longitude = req.query.longitude == null ? null : Number(req.query.longitude)
+        const hasValidCoordinates =
+            Number.isFinite(latitude) && Number.isFinite(longitude) &&
+            latitude >= -90 && latitude <= 90 &&
+            longitude >= -180 && longitude <= 180
+        const result = await getAllReportService(
+            hasValidCoordinates ? latitude : null,
+            hasValidCoordinates ? longitude : null
+        )
 
         // Return
         return res.json({
@@ -25,9 +33,19 @@ const getAllItemController = async (req, res) => {
 const getitemsByCategoryController = async (req, res) => {
     try{
         const { category } = req.params
+        const latitude = req.query.latitude == null ? null : Number(req.query.latitude)
+        const longitude = req.query.longitude == null ? null : Number(req.query.longitude)
+        const hasValidCoordinates =
+            Number.isFinite(latitude) && Number.isFinite(longitude) &&
+            latitude >= -90 && latitude <= 90 &&
+            longitude >= -180 && longitude <= 180
 
         // Call getItemsByCategoryService
-        const result = await getitemsByCategoryService(category)
+        const result = await getitemsByCategoryService(
+            category,
+            hasValidCoordinates ? latitude : null,
+            hasValidCoordinates ? longitude : null
+        )
 
         // Validation no data
         if(!result || result.length === 0){

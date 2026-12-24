@@ -1,61 +1,118 @@
-import { loginService, logoutService, refreshTokenService, registerService } from "../services/auth.service.js"
+import bcrypt from 'bcrypt'
+import { loginService, logoutService, refreshTokenService, registerVerifiedService } from "../services/auth.service.js"
+import { getRegistrationConflictModel } from "../models/user.model.js"
+import { consumeRegistrationOtpService, requestRegistrationOtpService, verifyRegistrationOtpService } from "../services/otp.service.js"
 
-const registerController = async (req, res) => {
+const requestRegistrationOtpController = async (req, res) => {
     try{
         const { username, email, password } = req.body
-
-        // Validation is filled
         if(!username || !email || !password){
-            return res.status(400).json({
-                message: "Must be assigned"
+            return res.status(400).json({ 
+                message: "Must be assigned" 
             })
         }
-
-        // Validation Password length
         if(password.trim().length < 8){
-            return res.status(400).json({
-                message: 'Password must be at least 8 characters'
+            return res.status(400).json({ 
+                message: "Password must be at least 8 characters" 
             })
         }
 
-        // Call Register Service
-        const result = await registerService(username, email, password)
+        const normalizedUsername = username.trim().toLowerCase()
+        const normalizedEmail = email.trim().toLowerCase()
+        const conflict = await getRegistrationConflictModel(normalizedUsername, normalizedEmail)
+        if(conflict){
+            return res.status(409).json({
+                message: conflict.email === normalizedEmail
+                    ? "Email already registered"
+                    : "Username already registered"
+            })
+        }
 
-        // Set cookie
+        const passwordHash = await bcrypt.hash(password, 10)
+        await requestRegistrationOtpService({
+            username: normalizedUsername,
+            email: normalizedEmail,
+            passwordHash
+        })
+
+        return res.json({
+            message: "Verification code sent to email",
+            data: { email: normalizedEmail }
+        })
+    }
+    catch(err){
+        if(err.message === 'SMTP_NOT_CONFIGURED'){
+            return res.status(503).json({ message: "Email service is not configured" })
+        }
+        return res.status(500).json({ message: "Internal Server Error", error: err.message })
+    }
+}
+
+const verifyRegistrationOtpController = async (req, res) => {
+    try{
+        const { email, code } = req.body
+        if(!email || !/^\d{6}$/.test(String(code || ''))){
+            return res.status(400).json({ 
+                message: "Email and 6-digit code are required" 
+            })
+        }
+
+        const pending = await verifyRegistrationOtpService(email.trim().toLowerCase(), String(code))
+        const result = await registerVerifiedService(
+            pending.username,
+            pending.email,
+            pending.password_hash
+        )
+        await consumeRegistrationOtpService(pending.email)
+
         res.cookie('refreshToken', result.refresh_token, {
             httpOnly: true,
             sameSite: 'lax',
             maxAge: 7 * 24 * 60 * 60 * 1000
         })
 
-        // Return
         return res.json({
-            message : "Success to register",
-            token   : result.access_token
+            message: "Success to register",
+            token: result.access_token
         })
-    } 
+    }
     catch(err){
-        if(err.code === "23505"){
-            let message = "Email or username already registered"
-
-            if(err.constraint?.includes('email')){
-                message = "Email already registered"
-            } 
-            else if(err.constraint?.includes('username')){
-                message = "Username already registered"
-            }
-
-            return res.status(409).json({
-                message
+        if(err.message === 'OTP_NOT_FOUND'){
+            return res.status(404).json({ 
+                message: "Verification request not found" 
+            })
+        }
+        if(err.message === 'OTP_EXPIRED'){
+            return res.status(400).json({ 
+                message: "Verification code expired" 
+            })
+        }
+        if(err.message === 'OTP_TOO_MANY_ATTEMPTS'){
+            return res.status(429).json({ 
+                message: "Too many invalid verification attempts" 
+            })
+        }
+        if(err.message === 'OTP_INVALID'){
+            return res.status(400).json({ 
+                message: "Invalid verification code" 
+            })
+        }
+        if(err.code === '23505'){
+            return res.status(409).json({ 
+                message: "Email or username already registered" 
             })
         }
 
-        return res.status(500).json({
-            message: "Internal Server Error",
-            error  : err.message,
-            stack  : err.stack
+        return res.status(500).json({ message: 
+            "Internal Server Error", error: err.message 
         })
     }
+}
+
+const registerController = async (req, res) => {
+    return res.status(400).json({
+        message: "Email verification is required. Use /auth/register/request-otp first."
+    })
 }
 
 const loginController = async (req, res) => {
@@ -206,6 +263,8 @@ const refreshTokenController = async (req, res) => {
 // Export
 export {
     registerController,
+    requestRegistrationOtpController,
+    verifyRegistrationOtpController,
     loginController,
     logoutController,
     refreshTokenController

@@ -14,6 +14,9 @@ const isLoading = ref(false)
 const errorMessage = ref('')
 const errorStatus = ref(null)
 const successMessage = ref('')
+const otpStep = ref(false)
+const otpCode = ref('')
+const pendingEmail = ref('')
 const router = useRouter()
 
 const loginForm = reactive({
@@ -33,6 +36,9 @@ const switchMode = (loginState) => {
   errorStatus.value = null
   successMessage.value = ''
   showPassword.value = false
+  otpStep.value = false
+  otpCode.value = ''
+  pendingEmail.value = ''
 }
 
 // Function submit
@@ -42,25 +48,44 @@ const handleSubmit = async () => {
   errorStatus.value = null
   successMessage.value = ''
 
-  const endpoint = isLogin.value ? '/auth/login' : '/auth/register'
-  const payload = isLogin.value
-    ? { identifier: loginForm.identifier, password: loginForm.password }
-    : { username: registerForm.username, email: registerForm.email, password: registerForm.password }
-    try{
-    const { data } = await api.post(endpoint, payload)
-
-    const accessToken = data?.token ?? data?.data?.token
-    if(!accessToken){
-      throw new Error('The server did not return an authentication token.')
+  try{
+    if(!isLogin.value && !otpStep.value){
+      const { data } = await api.post('/auth/register/request-otp', {
+        username: registerForm.username,
+        email: registerForm.email,
+        password: registerForm.password
+      })
+      pendingEmail.value = data?.data?.email || registerForm.email
+      otpStep.value = true
+      successMessage.value = 'Verification code sent to your email.'
+      return
     }
-    setAccessToken(accessToken)
 
-    if(isLogin.value){
-      successMessage.value = 'Sign-in successful! Redirecting to the home page...'
-    }
-    else{
+    if(!isLogin.value && otpStep.value){
+      const { data } = await api.post('/auth/register/verify', {
+        email: pendingEmail.value,
+        code: otpCode.value
+      })
+      const accessToken = data?.token ?? data?.data?.token
+      if(!accessToken){
+        throw new Error('The server did not return an authentication token.')
+      }
+      setAccessToken(accessToken)
       successMessage.value = 'Registration successful!'
     }
+    else{
+      const { data } = await api.post('/auth/login', {
+        identifier: loginForm.identifier,
+        password: loginForm.password
+      })
+      const accessToken = data?.token ?? data?.data?.token
+      if(!accessToken){
+        throw new Error('The server did not return an authentication token.')
+      }
+      setAccessToken(accessToken)
+      successMessage.value = 'Sign-in successful! Redirecting to the home page...'
+    }
+
 
     const redirect = router.currentRoute.value.query.redirect
     const requestedDestination =
@@ -215,7 +240,7 @@ const handleSubmit = async () => {
 
           <!-- REGISTER: Username & Email -->
           <template v-else>
-            <div>
+            <div v-if="!otpStep">
               <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                 Username
               </label>
@@ -228,7 +253,7 @@ const handleSubmit = async () => {
               />
             </div>
 
-            <div>
+            <div v-if="!otpStep">
               <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                 Email Address
               </label>
@@ -242,8 +267,24 @@ const handleSubmit = async () => {
             </div>
           </template>
 
+          <div v-if="otpStep && !isLogin">
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Verification Code
+            </label>
+            <input
+              v-model="otpCode"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              required
+              :placeholder="`Enter the 6-digit code sent to ${pendingEmail}`"
+              class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-sm tracking-[0.35em] text-center focus:outline-none focus:bg-white focus:border-[#60C1E5] focus:ring-4 focus:ring-[#60C1E5]/20 transition"
+            />
+          </div>
+
           <!-- Input Password -->
-          <div>
+          <div v-if="isLogin || !otpStep">
             <div class="flex justify-between items-center mb-1.5">
               <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
                 Password
@@ -294,7 +335,9 @@ const handleSubmit = async () => {
           >
             <span v-if="isLoading" class="w-4 h-4 border-2 border-slate-900 border-t-transparent rounded-full animate-spin"></span>
             <span>{{
-              isLoading ? 'Processing...' : (isLogin ? 'Sign in to FindIt' : 'Register Now')
+              isLoading
+                ? 'Processing...'
+                : (isLogin ? 'Sign in to FindIt' : (otpStep ? 'Verify & Create Account' : 'Send Verification Code'))
             }}</span>
           </button>
         </form>

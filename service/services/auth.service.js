@@ -30,6 +30,24 @@ const registerService = async (username, email, password, role = 'member', issue
     }
 }
 
+// Create a member only after its registration OTP has been verified
+const registerVerifiedService = async (username, email, passwordHash, role = 'member') => {
+    const uuid = uuidv7()
+    const register = await registerModel(
+        uuid,
+        username,
+        email,
+        passwordHash,
+        role,
+        true
+    )
+
+    return {
+        access_token: register.access_token,
+        refresh_token: register.refresh_token
+    }
+}
+
 // Login Service
 const loginService = async (identifier, password) => {
     // Validation User Exist
@@ -78,6 +96,7 @@ const refreshTokenService = async (token) => {
 
 export {
     registerService,
+    registerVerifiedService,
     loginService,
     logoutService,
     refreshTokenService

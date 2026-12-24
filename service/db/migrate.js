@@ -62,6 +62,18 @@ async function migrate(){
         `)
 
         await pool.query(`
+            CREATE TABLE IF NOT EXISTS otp_registrations(
+                email        VARCHAR(255) PRIMARY KEY,
+                username     VARCHAR(100) NOT NULL,
+                password_hash TEXT         NOT NULL,
+                code_hash    TEXT          NOT NULL,
+                expires_at   TIMESTAMPTZ   NOT NULL,
+                attempts     INTEGER       NOT NULL DEFAULT 0,
+                created_at   TIMESTAMPTZ   NOT NULL DEFAULT NOW()
+            )
+        `)
+
+        await pool.query(`
             CREATE TABLE IF NOT EXISTS report_items(
                 uuid                UUID         PRIMARY KEY,
                 report_title        VARCHAR      NOT NULL,

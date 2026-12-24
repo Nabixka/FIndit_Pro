@@ -18,7 +18,19 @@ const getUserByUuidModel = async (uuid) => {
     return user.rows[0]
 }
 
+const getRegistrationConflictModel = async (username, email) => {
+    const user = await pool.query(`
+        SELECT uuid, username, email
+        FROM users
+        WHERE username = $1 OR email = $2
+        LIMIT 1
+    `, [username, email])
+
+    return user.rows[0]
+}
+
 export {
     getUserModel,
-    getUserByUuidModel
+    getUserByUuidModel,
+    getRegistrationConflictModel
 }

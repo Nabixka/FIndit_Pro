@@ -19,6 +19,15 @@ REFRESH_SECRET = # geenrate secret / openssl rand --base64 64
 
 FRONTEND_URL = http://localhost:5173
 
+# SMTP OTP registration
+SMTP_HOST = smtp.example.com
+SMTP_PORT = 587
+SMTP_SECURE = false
+SMTP_USER = your_smtp_username
+SMTP_PASS = your_smtp_password
+SMTP_FROM = FindIt <no-reply@example.com>
+OTP_TTL_MINUTES = 10
+
 # Checkhealth 
 CHECKHEALTH_TYPE = # email | discord
 DISCORD_WEBHOOK_URL = # channel webhook url
@@ -41,6 +50,21 @@ Run the migration from this directory:
 node db/migrate.js # Migrate the db
 node db/drop.js # If want Drop the db
 ```
+
+## Registration verification
+
+Member registration uses a two-step SMTP OTP flow:
+
+- `POST /auth/register/request-otp` — validates and temporarily stores the
+  registration details, then sends a 6-digit code to the email.
+- `POST /auth/register/verify` — verifies `{ "email", "code" }`; the account
+  is created only after a valid code.
+
+Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`,
+`SMTP_FROM`, and optionally `OTP_TTL_MINUTES` in the service environment.
+
+Authentication and OTP endpoints are rate-limited per device ID. The frontend
+stores a persistent `X-Device-Id` header value in local storage.
 
 ## Initial admin
 

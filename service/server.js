@@ -8,6 +8,7 @@ import itemsRouter from './routers/items.router.js'
 import adminRouter from './routers/admin.router.js'
 import notificationsRouter from './routers/notifications.router.js'
 import { checkHealth, cronJob } from './check-health.js'
+import { apiDeviceLimiter } from './middlewares/rate-limit.middleware.js'
 
 const app   = express()
 const port  = process.env.APP_PORT || 4000
@@ -22,6 +23,7 @@ app.use(cors({
     origin      : process.env.FRONTEND_URL || 'http://localhost:5173',
     credentials : true
 }))
+app.use(apiDeviceLimiter)
 
 // Check Health
 app.use('/check-health', checkHealth)

@@ -39,13 +39,31 @@ const getImageSrc = (imagePath) => {
   return `${baseUrl.replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
 }
 
+const getCurrentCoordinates = () => new Promise((resolve) => {
+  if(!navigator.geolocation){
+    resolve(null)
+    return
+  }
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => resolve({
+      latitude: coords.latitude,
+      longitude: coords.longitude
+    }),
+    () => resolve(null),
+    { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+  )
+})
+
 // Load Report List
 const getReport = async () => {
   isLoading.value = true
   errorMessage.value = ''
   errorStatus.value = null
   try{
-    const res = await api('/report-items')
+    const coordinates = await getCurrentCoordinates()
+    const res = await api.get('/report-items', {
+      params: coordinates || undefined
+    })
     if(!Array.isArray(res.data?.data)){
       throw new Error('The report data returned by the server is invalid.')
     }

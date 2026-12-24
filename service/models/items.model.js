@@ -1,7 +1,7 @@
 import { pool } from '../db/config.js'
 
 // Get All Report
-const getAllReportModel = async () => {
+const getAllReportModel = async (latitude = -6.2088, longitude = 106.8456) => {
     try{
         // Query
         const getReport = await pool.query(`
@@ -20,11 +20,29 @@ const getAllReportModel = async () => {
                 ri.category,
                 ri.created_at,
                 ri.user_report AS user_uuid,
-                u.username AS reporter_name
+                u.username AS reporter_name,
+                CASE
+                    WHEN ri.latitude IS NULL OR ri.longitude IS NULL THEN NULL
+                    ELSE 6371 * 2 * ASIN(SQRT(
+                        POWER(SIN(RADIANS(ri.latitude - $1) / 2), 2) +
+                        COS(RADIANS($1)) * COS(RADIANS(ri.latitude)) *
+                        POWER(SIN(RADIANS(ri.longitude - $2) / 2), 2)
+                    ))
+                END AS distance_km
             FROM report_items ri
             JOIN users u ON ri.user_report = u.uuid
-            ORDER BY ri.created_at DESC
-        `)
+            ORDER BY
+                (ri.latitude IS NULL OR ri.longitude IS NULL),
+                CASE
+                    WHEN ri.latitude IS NULL OR ri.longitude IS NULL THEN 0
+                    ELSE 6371 * 2 * ASIN(SQRT(
+                        POWER(SIN(RADIANS(ri.latitude - $1) / 2), 2) +
+                        COS(RADIANS($1)) * COS(RADIANS(ri.latitude)) *
+                        POWER(SIN(RADIANS(ri.longitude - $2) / 2), 2)
+                    ))
+                END ASC,
+                ri.created_at DESC
+        `, [latitude, longitude])
 
         return getReport.rows
     }
@@ -34,7 +52,7 @@ const getAllReportModel = async () => {
 }
 
 // Get Item By Category
-const getitemsByCategoryModel = async (category) => {
+const getitemsByCategoryModel = async (category, latitude = -6.2088, longitude = 106.8456) => {
     try{
         const getReport = await pool.query(`
             SELECT 
@@ -49,12 +67,30 @@ const getitemsByCategoryModel = async (category) => {
                 ri.reward,
                 ri.items_time,
                 ri.category,
-                u.username AS report_name
+                u.username AS report_name,
+                CASE
+                    WHEN ri.latitude IS NULL OR ri.longitude IS NULL THEN NULL
+                    ELSE 6371 * 2 * ASIN(SQRT(
+                        POWER(SIN(RADIANS(ri.latitude - $2) / 2), 2) +
+                        COS(RADIANS($2)) * COS(RADIANS(ri.latitude)) *
+                        POWER(SIN(RADIANS(ri.longitude - $3) / 2), 2)
+                    ))
+                END AS distance_km
             FROM report_items ri
             JOIN users u ON ri.user_report = u.uuid
             WHERE ri.category = $1
-            ORDER BY ri.created_at DESC
-            `, [category])
+            ORDER BY
+                (ri.latitude IS NULL OR ri.longitude IS NULL),
+                CASE
+                    WHEN ri.latitude IS NULL OR ri.longitude IS NULL THEN 0
+                    ELSE 6371 * 2 * ASIN(SQRT(
+                        POWER(SIN(RADIANS(ri.latitude - $2) / 2), 2) +
+                        COS(RADIANS($2)) * COS(RADIANS(ri.latitude)) *
+                        POWER(SIN(RADIANS(ri.longitude - $3) / 2), 2)
+                    ))
+                END ASC,
+                ri.created_at DESC
+            `, [category, latitude, longitude])
         
         return getReport.rows
     }
