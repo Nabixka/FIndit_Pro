@@ -34,18 +34,29 @@ machine-learning match suggestions.
 Create `service/.env` with the database, server, token, and initial admin
 settings. For example:
 
-```text
-APP_PORT=4000
-FRONTEND_URL=http://localhost:5173
-DB_HOST=localhost
-DB_USER=postgres
-DB_PASS=your-local-database-password
-DB_PORT=5432
-ACCESS_SECRET=replace-with-a-long-random-secret
-REFRESH_SECRET=replace-with-another-long-random-secret
+```sh
+DB_HOST = your_pg_host 
+DB_PORT = your_pg_port
+DB_PASS = your_pg_pass
+DB_USER = your_pg_user
+
+ACCESS_SECRET = # generate secret / openssl rand --base64 64
+REFRESH_SECRET = # geenrate secret / openssl rand --base64 64
+
+FRONTEND_URL = http://localhost:5173
+
+# Checkhealth 
+CHECKHEALTH_TYPE = # email | discord
+DISCORD_WEBHOOK_URL = # channel webhook url
+
+# This for admin seeder
 ADMIN_USERNAME=admin
-ADMIN_EMAIL=admin@example.test
-ADMIN_PASSWORD=replace-with-a-strong-password
+ADMIN_EMAIL=admin@gmail.com
+ADMIN_PASSWORD=password123
+
+# MODEL AI 
+TEXT_MODEL = Xenova/paraphrase-multilingual-MiniLM-L12-v2
+IMAGE_MODEL = Xenova/clip-vit-base-patch32
 ```
 
 Keep actual secrets in the local environment file and do not commit them.
@@ -56,6 +67,7 @@ cd service
 npm install
 node db/migrate.js
 node db/seed-admin.js
+node db/seed-matches.js
 node server.js
 ```
 

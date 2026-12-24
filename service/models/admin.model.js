@@ -15,31 +15,6 @@ const getAdminOverviewModel = async () => {
     return result.rows[0]
 }
 
-const getAdminReportsModel = async () => {
-    const result = await pool.query(`
-        SELECT
-            ri.uuid,
-            ri.report_title,
-            ri.report_description,
-            ri.items_image,
-            ri.location,
-            ri.latitude,
-            ri.longitude,
-            ri.status,
-            ri.category,
-            ri.reward,
-            ri.items_time,
-            ri.created_at,
-            ri.user_report AS user_uuid,
-            u.username AS reporter_name
-        FROM report_items ri
-        JOIN users u ON ri.user_report = u.uuid
-        ORDER BY ri.created_at DESC
-    `)
-
-    return result.rows
-}
-
 const getAdminMembersModel = async () => {
     const result = await pool.query(`
         SELECT uuid, username, email, is_active, created_at
@@ -83,7 +58,6 @@ const setReportStatusModel = async (uuid, status) => {
 
 export {
     getAdminOverviewModel,
-    getAdminReportsModel,
     getAdminMembersModel,
     setMemberActiveModel,
     setReportStatusModel

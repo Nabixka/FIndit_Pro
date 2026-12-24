@@ -3,36 +3,21 @@ import { v7 as uuidv7 } from 'uuid'
 import { parseCoordinates, parseItemsTime } from "../utils.js"
 
 // Get All Report
-const getAllReportService = async () => {
-    // Call getAllReportModel
-    const data = await getAllReportModel()
-
-    return data
-}
+const getAllReportService = () =>
+    getAllReportModel()
 
 // Get Item By Category
-const getitemsByCategoryService = async (category) => {
-    // Call getItemByCategoryModel
-    const data = await getitemsByCategoryModel(category.trim().toLowerCase())
+const getitemsByCategoryService = (category) => 
+    getitemsByCategoryModel(category.trim().toLowerCase())
 
-    return data
-}
 
 // Get One Report
-const getOneReportService = async (uuid) => {
-    // Call getOneReportModel
-    const data = await getOneReportModel(uuid)
+const getOneReportService = (uuid) =>
+    getOneReportModel(uuid)
 
-    return data
-}
-
-// Get My Report
-const getMyItemsReportService = async (user_uuid) => {
-    // Call getMyItemReportModel
-    const data = await getMyItemsReportModel(user_uuid)
-
-    return data
-}
+// Get list Of My Report
+const getMyItemsReportService = (user_uuid) =>
+    getMyItemsReportModel(user_uuid)
 
 // Create Report
 const createReportService = async (data) => {
@@ -60,6 +45,7 @@ const createReportService = async (data) => {
     return insert
 }
 
+// Update Report
 const updateReportService = async (data) => {
     const coordinates = data.latitude === undefined && data.longitude === undefined
         ? {}
@@ -88,9 +74,8 @@ const updateReportService = async (data) => {
 }
 
 // Delete Report
-const deleteReportService = async (user_uuid, uuid, role) => {
-    await deleteReportModel(user_uuid, uuid, role)
-}
+const deleteReportService = async (user_uuid, uuid, role) => 
+    deleteReportModel(user_uuid, uuid, role)
 
 export {
     getAllReportService,

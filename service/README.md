@@ -1,11 +1,45 @@
 # FindIt service
 
-## Database setup
+## Environtment Configuration
+
+Copy .env file
+```sh
+cp .env.example .env
+```
+
+Configuration .env file with your's
+```sh
+DB_HOST = your_pg_host 
+DB_PORT = your_pg_port
+DB_PASS = your_pg_pass
+DB_USER = your_pg_user
+
+ACCESS_SECRET = # generate secret / openssl rand --base64 64
+REFRESH_SECRET = # geenrate secret / openssl rand --base64 64
+
+FRONTEND_URL = http://localhost:5173
+
+# Checkhealth 
+CHECKHEALTH_TYPE = # email | discord
+DISCORD_WEBHOOK_URL = # channel webhook url
+
+# This for admin seeder
+ADMIN_USERNAME=admin
+ADMIN_EMAIL=admin@gmail.com
+ADMIN_PASSWORD=password123
+
+# MODEL AI 
+TEXT_MODEL = Xenova/paraphrase-multilingual-MiniLM-L12-v2
+IMAGE_MODEL = Xenova/clip-vit-base-patch32
+```
+
+## Database Init
 
 Run the migration from this directory:
 
 ```sh
-node db/migrate.js
+node db/migrate.js # Migrate the db
+node db/drop.js # If want Drop the db
 ```
 
 ## Initial admin
@@ -33,7 +67,6 @@ also be added later by an authenticated admin using `POST /admin/register`.
 After creating an active admin, run this from the `service` directory:
 
 ```sh
-node db/migrate.js
 node db/seed-matches.js
 ```
 

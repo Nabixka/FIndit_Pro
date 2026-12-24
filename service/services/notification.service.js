@@ -1,22 +1,16 @@
 import { getMatchNotificationsModel, markMatchNotificationReadModel, sendMatchSuggestionModel } from '../models/notification.model.js'
 
-const sendMatchSuggestionService = (lostUuid, foundUuid, adminUuid) => {
-    const sendMatch = sendMatchSuggestionModel(lostUuid, foundUuid, adminUuid)
+// Send Match Report to admin
+const sendMatchSuggestionService = (lostUuid, foundUuid, adminUuid) => 
+    sendMatchSuggestionModel(lostUuid, foundUuid, adminUuid)
 
-    return sendMatch
-}
+// get notif as member
+const getMatchNotificationsService = (recipientUuid) => 
+    getMatchNotificationsModel(recipientUuid)
 
-const getMatchNotificationsService = (recipientUuid) => {
-    const getMatch = getMatchNotificationsModel(recipientUuid)
-
-    return getMatch
-}
-
-const markMatchNotificationReadService = (notificationUuid, recipientUuid) => {
-    const markMatch = markMatchNotificationReadModel(notificationUuid, recipientUuid)
-
-    return markMatch
-}
+// mark notif as read
+const markMatchNotificationReadService = (notificationUuid, recipientUuid) => 
+    markMatchNotificationReadModel(notificationUuid, recipientUuid)
 
 export {
     sendMatchSuggestionService,

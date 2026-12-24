@@ -30,9 +30,18 @@ const adminRegisterController = async (req, res) => {
         })
     }
     catch(err){
-        if(err.code === '23505'){
+        if(err.code === "23505"){
+            let message = "Email or username already registered"
+
+            if(err.constraint?.includes('email')){
+                message = "Email already registered"
+            } 
+            else if(err.constraint?.includes('username')){
+                message = "Username already registered"
+            }
+
             return res.status(409).json({
-                message: 'Email or username already registered'
+                message
             })
         }
 
@@ -45,6 +54,7 @@ const adminRegisterController = async (req, res) => {
 
 const getAdminOverviewController = async (req, res) => {
     try{
+        // Call getAdminOverviewService
         const result = await getAdminOverviewService()
         return res.json({
             message: 'Admin overview loaded',

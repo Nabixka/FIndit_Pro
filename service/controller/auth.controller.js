@@ -11,6 +11,13 @@ const registerController = async (req, res) => {
             })
         }
 
+        // Validation Password length
+        if(password.trim().length < 8){
+            return res.status(400).json({
+                message: 'Password must be at least 8 characters'
+            })
+        }
+
         // Call Register Service
         const result = await registerService(username, email, password)
 

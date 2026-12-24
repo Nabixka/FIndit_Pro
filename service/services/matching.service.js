@@ -2,9 +2,11 @@ import { RawImage, pipeline } from '@huggingface/transformers'
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import { getAdminReportsService } from './admin.service.js'
+import 'dotenv/config'
 
-const TEXT_MODEL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'
-const IMAGE_MODEL = 'Xenova/clip-vit-base-patch32'
+// configuration
+const TEXT_MODEL = process.env.TEXT_MODEL
+const IMAGE_MODEL = process.env.IMAGE_MODEL
 const TEXT_BATCH_SIZE = 16
 const IMAGE_BATCH_SIZE = 4
 const MAX_CACHE_ENTRIES = 2000
@@ -12,11 +14,13 @@ const MIN_MATCH_SCORE = 0.28
 const MAX_MATCHES = 100
 const MATCHES_PER_LOST_REPORT = 5
 
+
 const embeddingCache = new Map()
 let textExtractorPromise
 let imageExtractorPromise
 let activeMatchRequest
 
+// get cache embedding
 const getCachedEmbedding = (key) => {
     const value = embeddingCache.get(key)
     if(!value){
@@ -28,6 +32,7 @@ const getCachedEmbedding = (key) => {
     return value
 }
 
+// delete and set cache 
 const cacheEmbedding = (key, value) => {
     embeddingCache.delete(key)
     embeddingCache.set(key, value)
@@ -36,6 +41,7 @@ const cacheEmbedding = (key, value) => {
     }
 }
 
+// set text model ai 
 const getTextExtractor = () => {
     if(!textExtractorPromise){
         textExtractorPromise = pipeline('feature-extraction', TEXT_MODEL, { dtype: 'q8' })
@@ -47,6 +53,7 @@ const getTextExtractor = () => {
     return textExtractorPromise
 }
 
+// set image model ai
 const getImageExtractor = () => {
     if(!imageExtractorPromise){
         imageExtractorPromise = pipeline('image-feature-extraction', IMAGE_MODEL, { dtype: 'q8' })
@@ -58,6 +65,7 @@ const getImageExtractor = () => {
     return imageExtractorPromise
 }
 
+// Normalize Text with maximum 1500 length
 const normalizeText = (value) => String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, 1500)
 
 // Create embeddings for the report text fields
@@ -203,6 +211,7 @@ const addImageEmbeddings = async (reports, vectorsByReport) => {
     }
 }
 
+// cos
 const cosineSimilarity = (left, right) => {
     if(!left || !right || left.length !== right.length){
         return null
@@ -361,6 +370,7 @@ const calculateMatches = async () => {
         }))
 }
 
+// getAdminMatchesService (call active match)
 const getAdminMatchesService = () => {
     if(!activeMatchRequest){
         activeMatchRequest = calculateMatches().finally(() => {
@@ -370,4 +380,6 @@ const getAdminMatchesService = () => {
     return activeMatchRequest
 }
 
-export { getAdminMatchesService }
+export { 
+    getAdminMatchesService 
+}

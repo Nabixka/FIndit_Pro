@@ -18,10 +18,12 @@ const getAllReportModel = async () => {
                 ri.reward,
                 ri.items_time,
                 ri.category,
+                ri.created_at,
+                ri.user_report AS user_uuid,
                 u.username AS reporter_name
             FROM report_items ri
             JOIN users u ON ri.user_report = u.uuid
-            LIMIT 10
+            ORDER BY ri.created_at DESC
         `)
 
         return getReport.rows

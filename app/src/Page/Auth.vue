@@ -266,7 +266,7 @@ const handleSubmit = async () => {
                 v-model="registerForm.password"
                 :type="showPassword ? 'text' : 'password'"
                 required
-                placeholder="At least 6 characters"
+                placeholder="At least 8 characters"
                 class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-sm focus:outline-none focus:bg-white focus:border-[#60C1E5] focus:ring-4 focus:ring-[#60C1E5]/20 transition pr-11"
               />
               <button
