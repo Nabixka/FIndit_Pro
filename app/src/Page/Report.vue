@@ -3,6 +3,7 @@ import { Icon } from '@iconify/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { formatDate } from '../utils'
+import { getImageUrl } from '../utils/image'
 import api from '../services/api'
 import LocationMap from '../components/LocationMap.vue'
 import { isAuthenticated } from '../services/auth-state'
@@ -26,15 +27,7 @@ let detailRequestId = 0
 const categories = ['All', 'Animal', 'Person', 'Items']
 const statuses = ['All', 'Lost', 'Found']
 
-const getImageSrc = (imagePath) => {
-  if(!imagePath){
-    return '/src/assets/vite.svg'
-  }
-  if(/^https?:\/\//i.test(imagePath)) {
-    return imagePath
-  }
-  return String(imagePath)
-}
+const getImageSrc = (imagePath) => getImageUrl(imagePath, '/src/assets/vite.svg')
 
 const getCurrentCoordinates = () => new Promise((resolve) => {
   if(!navigator.geolocation){

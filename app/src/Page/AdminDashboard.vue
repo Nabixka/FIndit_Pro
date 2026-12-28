@@ -3,6 +3,7 @@ import { Icon } from '@iconify/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { formatDate } from '../utils'
+import { getImageUrl } from '../utils/image'
 import api from '../services/api'
 import ErrorState from '../components/ErrorState.vue'
 import { getApiErrorMessage, getApiErrorStatus } from '../utils/api-error'
@@ -67,15 +68,7 @@ const filteredMembers = computed(() => {
   )
 })
 
-const getImageSrc = (imagePath) => {
-  if(!imagePath){
-    return '/src/assets/vite.svg'
-  }
-  if(/^https?:\/\//i.test(imagePath)) {
-    return imagePath
-  }
-  return String(imagePath)
-}
+const getImageSrc = (imagePath) => getImageUrl(imagePath, '/src/assets/vite.svg')
 
 const getMatchKey = (match) => `${match.lost.uuid}:${match.found.uuid}`
 const getMatchSignals = (match) => [

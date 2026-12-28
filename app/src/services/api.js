@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { clearAccessToken, setAccessToken } from './auth-state'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
 
 const DEVICE_ID_KEY = 'findit_device_id'
 const getDeviceId = () => {

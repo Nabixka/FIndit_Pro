@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../services/api'
 import { formatDate } from '../utils'
+import { getImageUrl } from '../utils/image'
 import LocationMap from '../components/LocationMap.vue'
 import ErrorState from '../components/ErrorState.vue'
 import { getApiErrorMessage, getApiErrorStatus } from '../utils/api-error'
@@ -16,15 +17,7 @@ const errorStatus = ref(null)
 const activeButton = ref('All')
 const selectedReport = ref(null)
 
-const getImageSrc = (imagePath) => {
-  if(!imagePath){
-    return '/src/assets/vite.svg'
-  }
-  if(/^https?:\/\//i.test(imagePath)){
-    return imagePath
-  }
-  return String(imagePath)
-}
+const getImageSrc = (imagePath) => getImageUrl(imagePath, '/src/assets/vite.svg')
 
 const listButton = ref([
   { name: 'All', category: 'all' },

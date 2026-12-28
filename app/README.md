@@ -25,11 +25,15 @@ backend URL in `.env`:
 
 ```text
 VITE_API_URL=http://localhost:4000
+VITE_IMAGE_DIRECTORY=
 ```
 
 The backend defaults to port `4000`; keep this value in sync with its
-`APP_PORT`. See the [service setup guide](../service/README.md) to start the
-backend and database.
+`APP_PORT`. `VITE_IMAGE_DIRECTORY` is optional: set it to the image host or
+directory when using Cloudinary or another image provider. Absolute image URLs
+are used as-is; relative image paths use `VITE_IMAGE_DIRECTORY` when configured,
+or are served from `VITE_API_URL` otherwise. See the [service setup
+guide](../service/README.md) to start the backend and database.
 
 ## Available commands
 

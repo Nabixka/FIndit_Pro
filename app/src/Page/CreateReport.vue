@@ -3,6 +3,7 @@ import { Icon } from '@iconify/vue'
 import { onBeforeUnmount, onMounted, reactive, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../services/api'
+import { getImageUrl } from '../utils/image'
 import LocationMap from '../components/LocationMap.vue'
 import ErrorState from '../components/ErrorState.vue'
 import { getApiErrorMessage, getApiErrorStatus } from '../utils/api-error'
@@ -22,15 +23,7 @@ const successMessage = ref('')
 const imagePreview = ref('')
 const existingImageUrl = ref('')
 
-const getImageSrc = (imagePath) => {
-  if(!imagePath){
-    return ''
-  }
-  if(/^https?:\/\//i.test(imagePath)){
-    return imagePath
-  }
-  return String(imagePath)
-}
+const getImageSrc = (imagePath) => getImageUrl(imagePath)
 
 const form = reactive({
   report_title: '',
