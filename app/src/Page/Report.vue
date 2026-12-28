@@ -11,7 +11,6 @@ import { getApiErrorMessage, getApiErrorStatus } from '../utils/api-error'
 
 const router = useRouter()
 const route = useRoute()
-const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
 
 const searchQuery = ref('')
 const activeCategory = ref('All')
@@ -34,7 +33,7 @@ const getImageSrc = (imagePath) => {
   if(/^https?:\/\//i.test(imagePath)) {
     return imagePath
   }
-  return `${baseUrl.replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
+  return String(imagePath)
 }
 
 const getCurrentCoordinates = () => new Promise((resolve) => {

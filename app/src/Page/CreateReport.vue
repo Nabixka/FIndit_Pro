@@ -11,7 +11,6 @@ const router = useRouter()
 const route = useRoute()
 const isEditing = computed(() => Boolean(route.params.uuid))
 const returnPath = computed(() => route.path.startsWith('/admin/') ? '/admin/reports' : '/my-report')
-const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
 
 const isSubmitting = ref(false)
 const isLoadingReport = ref(false)
@@ -30,7 +29,7 @@ const getImageSrc = (imagePath) => {
   if(/^https?:\/\//i.test(imagePath)){
     return imagePath
   }
-  return `${baseUrl.replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
+  return String(imagePath)
 }
 
 const form = reactive({

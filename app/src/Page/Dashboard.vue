@@ -15,7 +15,6 @@ const errorMessage = ref('')
 const errorStatus = ref(null)
 const activeButton = ref('All')
 const selectedReport = ref(null)
-const baseUrl = import.meta.env.VITE_API_URL
 
 const getImageSrc = (imagePath) => {
   if(!imagePath){
@@ -24,7 +23,7 @@ const getImageSrc = (imagePath) => {
   if(/^https?:\/\//i.test(imagePath)){
     return imagePath
   }
-  return `${String(baseUrl || '').replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
+  return String(imagePath)
 }
 
 const listButton = ref([

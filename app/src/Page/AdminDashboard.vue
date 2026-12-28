@@ -9,7 +9,6 @@ import { getApiErrorMessage, getApiErrorStatus } from '../utils/api-error'
 
 const route = useRoute()
 const router = useRouter()
-const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000/'
 
 const activeSection = computed(() => route.path.split('/')[2] || 'overview')
 const loading = ref(false)
@@ -75,7 +74,7 @@ const getImageSrc = (imagePath) => {
   if(/^https?:\/\//i.test(imagePath)) {
     return imagePath
   }
-  return `${baseUrl.replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
+  return String(imagePath)
 }
 
 const getMatchKey = (match) => `${match.lost.uuid}:${match.found.uuid}`

@@ -13,7 +13,6 @@ const router = useRouter()
 
 const activeStatus = ref('All')
 const selectedReport = ref(null)
-const baseUrl = import.meta.env.VITE_API_URL
 const isLoading = ref(false)
 const errorMessage = ref("")
 const errorStatus = ref(null)
@@ -28,7 +27,7 @@ const getImageSrc = (imagePath) => {
   if(/^https?:\/\//i.test(imagePath)){
     return imagePath
   }
-  return `${String(baseUrl || '').replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
+  return String(imagePath)
 }
 
 const statuses = ['All', 'Lost', 'Found']
