@@ -12,6 +12,9 @@ export function getImageUrl(imagePath, fallback = '') {
     return path
   }
 
-  const baseUrl = IMAGE_DIRECTORY || API_BASE_URL
-  return `${baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
+  if(IMAGE_DIRECTORY === 'cloudinary'){
+    return path
+  }
+
+  return `${API_BASE_URL.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
 }
