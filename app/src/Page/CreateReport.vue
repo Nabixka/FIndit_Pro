@@ -23,6 +23,16 @@ const successMessage = ref('')
 const imagePreview = ref('')
 const existingImageUrl = ref('')
 
+const getImageSrc = (imagePath) => {
+  if(!imagePath){
+    return ''
+  }
+  if(/^https?:\/\//i.test(imagePath)){
+    return imagePath
+  }
+  return `${baseUrl.replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
+}
+
 const form = reactive({
   report_title: '',
   report_description: '',
@@ -82,7 +92,7 @@ const loadReport = async () => {
       'Items'
     form.reward = report.reward ?? ''
     form.items_time = toDateTimeLocal(report.items_time)
-    existingImageUrl.value = report.items_image ? `${baseUrl}${report.items_image}` : ''
+    existingImageUrl.value = getImageSrc(report.items_image)
   } catch(error){
     loadErrorMessage.value = getApiErrorMessage(error, 'Unable to load the report for editing.')
     loadErrorStatus.value = getApiErrorStatus(error)

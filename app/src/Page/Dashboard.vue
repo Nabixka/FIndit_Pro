@@ -17,6 +17,16 @@ const activeButton = ref('All')
 const selectedReport = ref(null)
 const baseUrl = import.meta.env.VITE_API_URL
 
+const getImageSrc = (imagePath) => {
+  if(!imagePath){
+    return '/src/assets/vite.svg'
+  }
+  if(/^https?:\/\//i.test(imagePath)){
+    return imagePath
+  }
+  return `${String(baseUrl || '').replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
+}
+
 const listButton = ref([
   { name: 'All', category: 'all' },
   { name: 'Animal', category: 'animal' },
@@ -203,7 +213,7 @@ onMounted(() => {
             >
               <div class="relative aspect-video w-full overflow-hidden rounded-xl bg-[#60C1E5]/10">
                 <img
-                  :src="`${baseUrl}${report.items_image}`"
+                  :src="getImageSrc(report.items_image)"
                   :alt="report.report_title"
                   class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                 />
@@ -262,7 +272,7 @@ onMounted(() => {
       >
         <div class="relative aspect-video w-full bg-slate-100">
           <img
-            :src="`${baseUrl}${selectedReport.items_image}`"
+            :src="getImageSrc(selectedReport.items_image)"
             :alt="selectedReport.report_title"
             class="w-full h-full object-cover"
           />

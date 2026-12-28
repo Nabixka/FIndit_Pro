@@ -21,6 +21,15 @@ const loadErrorMessage = ref('')
 const loadErrorStatus = ref(null)
 
 const listReport = ref([])
+const getImageSrc = (imagePath) => {
+  if(!imagePath){
+    return '/src/assets/vite.svg'
+  }
+  if(/^https?:\/\//i.test(imagePath)){
+    return imagePath
+  }
+  return `${String(baseUrl || '').replace(/\/+$/, '')}/${String(imagePath).replace(/^\/+/, '')}`
+}
 
 const statuses = ['All', 'Lost', 'Found']
 
@@ -292,7 +301,7 @@ onMounted(() => {
               class="relative aspect-video w-full overflow-hidden rounded-xl bg-[#60C1E5]/10 cursor-pointer"
             >
               <img
-                :src="`${baseUrl}${report.items_image}`"
+                :src="getImageSrc(report.items_image)"
                 :alt="report.report_title"
                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
               />
@@ -387,7 +396,7 @@ onMounted(() => {
       >
         <div class="relative aspect-video w-full bg-slate-100">
           <img
-            :src="`${baseUrl}${selectedReport.items_image}`"
+            :src="getImageSrc(selectedReport.items_image)"
             :alt="selectedReport.report_title"
             class="w-full h-full object-cover"
           />
