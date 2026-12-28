@@ -7,6 +7,7 @@ import Report from "./Page/Report.vue";
 import CreateReport from "./Page/CreateReport.vue";
 import MyReport from "./Page/MyReport.vue";
 import AdminDashboard from "./Page/AdminDashboard.vue";
+import NotFound from "./Page/NotFound.vue";
 import { isAuthenticated, userRole } from "./services/auth-state.js";
 
 const routes = [
@@ -22,7 +23,8 @@ const routes = [
     { path: '/admin/matches', component: AdminDashboard, meta: { navfoot: false, requiresAuth: true, requiresAdmin: true }},
     { path: '/admin/members', component: AdminDashboard, meta: { navfoot: false, requiresAuth: true, requiresAdmin: true }},
     { path: '/admin/admins', component: AdminDashboard, meta: { navfoot: false, requiresAuth: true, requiresAdmin: true }},
-    { path: '/admin/reports/:uuid/edit', component: CreateReport, meta: { navfoot: false, requiresAuth: true, requiresAdmin: true }}
+    { path: '/admin/reports/:uuid/edit', component: CreateReport, meta: { navfoot: false, requiresAuth: true, requiresAdmin: true }},
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFound, meta: { navfoot: true }}
 ]
 
 export const router = createRouter({
@@ -47,7 +49,7 @@ router.beforeEach((to) => {
     }
 
     const isAdminPath = to.path === '/admin' || to.path.startsWith('/admin/')
-    if(isAuthenticated.value && userRole.value === 'admin' && !isAdminPath){
+    if(to.name !== 'not-found' && isAuthenticated.value && userRole.value === 'admin' && !isAdminPath){
         return '/admin'
     }
 })

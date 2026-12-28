@@ -449,13 +449,7 @@ onMounted(() => {
             </p>
           </section>
 
-          <div class="flex items-center justify-between gap-3 pt-1">
-            <a
-              :href="`tel:${selectedReport.contact}`"
-              class="flex-1 py-3 rounded-full bg-[#60C1E5] hover:bg-[#4eb2d7] text-white font-bold text-sm text-center transition shadow-sm"
-            >
-              Contact: {{ selectedReport.contact }}
-            </a>
+          <div class="flex justify-end gap-3 pt-1">
             <button
               @click="closeDetail"
               class="px-6 py-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition cursor-pointer"

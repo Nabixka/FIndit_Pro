@@ -20,8 +20,6 @@ const selectedReport = ref(null)
 const listReport = ref([])
 const isLoading = ref(false)
 const detailLoading = ref(false)
-const detailError = ref('')
-const detailErrorStatus = ref(null)
 const errorMessage = ref('')
 const errorStatus = ref(null)
 let detailRequestId = 0
@@ -128,8 +126,6 @@ const openReportFromRoute = async (reportUuid) => {
   if(typeof reportUuid !== 'string' || !reportUuid){
     selectedReport.value = null
     detailLoading.value = false
-    detailError.value = ''
-    detailErrorStatus.value = null
     return
   }
 
@@ -137,15 +133,11 @@ const openReportFromRoute = async (reportUuid) => {
   if(listedReport){
     selectedReport.value = listedReport
     detailLoading.value = false
-    detailError.value = ''
-    detailErrorStatus.value = null
     return
   }
 
   selectedReport.value = null
   detailLoading.value = true
-  detailError.value = ''
-  detailErrorStatus.value = null
   try{
     const { data } = await api.get(`/report-items/${encodeURIComponent(reportUuid)}`)
     if(requestId !== detailRequestId){
@@ -158,8 +150,11 @@ const openReportFromRoute = async (reportUuid) => {
   }
   catch(error){
     if(requestId === detailRequestId){
-      detailError.value = getApiErrorMessage(error, 'Unable to load report details.')
-      detailErrorStatus.value = getApiErrorStatus(error)
+      if(getApiErrorStatus(error) === 404){
+        router.replace({ name: 'not-found' })
+      } else {
+        console.error('Failed to load report details:', error)
+      }
     }
   }
   finally{
@@ -392,7 +387,7 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
     </section>
 
     <div
-      v-if="detailLoading || detailError"
+      v-if="detailLoading"
       role="dialog"
       aria-modal="true"
       aria-label="Report details"
@@ -410,16 +405,6 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
           <div class="mt-3 h-3 w-full rounded bg-slate-100" />
           <div class="mx-auto mt-2 h-3 w-2/3 rounded bg-slate-100" />
         </div>
-        <template v-else>
-          <ErrorState :message="detailError" :status="detailErrorStatus" compact />
-          <button
-            type="button"
-            @click="closeDetail"
-            class="mt-4 rounded-full bg-[#EDDA5E] px-5 py-2 text-sm font-bold text-slate-900 hover:bg-[#e3ce46]"
-          >
-            Close
-          </button>
-        </template>
       </div>
     </div>
 
@@ -500,13 +485,7 @@ watch(() => route.query.report, openReportFromRoute, { immediate: true })
             </p>
           </section>
 
-          <div class="flex items-center justify-between gap-3 pt-1">
-            <a
-              :href="`tel:${selectedReport.contact}`"
-              class="flex-1 py-3 rounded-full bg-[#60C1E5] hover:bg-[#4eb2d7] text-white font-bold text-sm text-center transition shadow-sm"
-            >
-              Contact: {{ selectedReport.contact }}
-            </a>
+          <div class="flex justify-end gap-3 pt-1">
             <button
               @click="closeDetail"
               class="px-6 py-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition cursor-pointer"
